@@ -6,21 +6,34 @@ if (years > 0) select('#years').textContent = ' · ' + years + '+ years';
 const cards = select('.cards');
 const controls = select('.controls');
 controls.hidden = false;
-function advance(forward) {
-  if (cards.scrollWidth <= cards.clientWidth + 2) {
-    if (forward) cards.append(cards.firstElementChild);
-    else cards.prepend(cards.lastElementChild);
-    select('#status').textContent = 'First project: ' + cards.querySelector('h3').textContent;
-    return;
+const projects = Array.from(cards.children);
+let current = 1;
+const dots = projects.map((project, index) => {
+  const dot = document.createElement('button');
+  const titleLink = project.querySelector('h3 a');
+  const link = titleLink.cloneNode(false);
+  link.textContent = 'View project →';
+  link.className = 'project-link';
+  link.setAttribute('aria-label', 'View ' + titleLink.textContent);
+  project.querySelector('.body').append(link);
+  dot.setAttribute('aria-label', 'Feature ' + titleLink.textContent);
+  dot.onclick = () => show(index);
+  select('.indicators').append(dot);
+  return dot;
+});
+function show(index, announce = true) {
+  current = (index + projects.length) % projects.length;
+  for (const offset of [-1, 0, 1]) {
+    const i = (current + offset + projects.length) % projects.length;
+    cards.append(projects[i]);
+    projects[i].classList.toggle('featured', offset === 0);
+    dots[i].setAttribute('aria-pressed', String(offset === 0));
   }
-  const items = Array.from(cards.children);
-  const index = items.findIndex(item => item.getBoundingClientRect().right > cards.getBoundingClientRect().left + item.clientWidth / 2);
-  const target = items[(index + (forward ? 1 : -1) + items.length) % items.length];
-  cards.scrollLeft += target.getBoundingClientRect().left - cards.firstElementChild.getBoundingClientRect().left - cards.scrollLeft;
-  select('#status').textContent = target.querySelector('h3').textContent;
+  if (announce) select('#status').textContent = projects[current].querySelector('h3').textContent;
 }
-select('#next').onclick = () => advance(true);
-select('#prev').onclick = () => advance(false);
+show(current, false);
+select('#next').onclick = () => show(current + 1);
+select('#prev').onclick = () => show(current - 1);
 
 const track = select('.track');
 const group = select('.group');
