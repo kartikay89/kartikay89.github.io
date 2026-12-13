@@ -967,6 +967,8 @@ function applyTheme(theme, persist) {
   const next = theme === "dark" ? "dark" : "light";
   document.documentElement.dataset.theme = next;
   document.documentElement.style.colorScheme = next;
+  document.documentElement.style.backgroundColor = next === "dark" ? "#000000" : "#ffffff";
+  if (document.body) document.body.style.backgroundColor = next === "dark" ? "#000000" : "#ffffff";
   const meta = document.getElementById("themeColor");
   if (meta) meta.setAttribute("content", next === "dark" ? "#000000" : "#ffffff");
   const toggle = document.getElementById("themeToggle");

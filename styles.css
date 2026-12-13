@@ -35,11 +35,19 @@
   --model-bg:rgba(96,165,250,.08);
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;background-color:var(--bg)}
+/* Page canvas is explicit per theme (white/blue light, black/blue dark) so the
+   background can never stay black in light mode, even if a gradient layer fails. */
+:root[data-theme="light"]{background-color:#ffffff}
+:root[data-theme="dark"]{background-color:#000000}
 body{margin:0;font-family:var(--sans);color:var(--text);line-height:1.55;min-height:100vh;
-  background:radial-gradient(1100px 520px at 85% -10%,var(--glow-1),transparent 60%),
+  background-color:var(--bg);background-repeat:no-repeat;
+  background-image:radial-gradient(1100px 520px at 85% -10%,var(--glow-1),transparent 60%),
              radial-gradient(900px 500px at 0% 0%,var(--glow-2),transparent 55%),
              linear-gradient(180deg,var(--bg),var(--bg2))}
+:root[data-theme="light"] body{background-color:#ffffff}
+:root[data-theme="dark"] body{background-color:#000000}
+main,.hero,.site-footer{background:transparent}
 .wrap{max-width:1220px;margin:0 auto;padding:0 20px}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .skip{position:absolute;left:-9999px;top:0;background:var(--primary-bg);color:var(--primary-text);padding:10px 16px;z-index:60;border-radius:0 0 12px 0}
