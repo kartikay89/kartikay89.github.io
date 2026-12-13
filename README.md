@@ -19,7 +19,7 @@ lists are excluded entirely — no data from them is published here.
   "You are here", locked ahead, and the subject destination at the end.
   Tapping a chapter node opens it in Subjects.
 - **Subjects:** 21 subjects with expandable chapters on the left (396
-  chapters, locks, coloured subject strips, search); the selected chapter's
+  chapters, locks, blue subject strips, search); the selected chapter's
   full explanation on the right — diagrams, deep-dive sections, code,
   common mistakes, interview questions, teach-back, and practice questions
   with answer boxes.
@@ -30,7 +30,7 @@ lists are excluded entirely — no data from them is published here.
 - **Channel** (`#channel`, from the home card or footer): the public
   video plan derived from the same catalogue and schedule as Subjects —
   next video, a chronological list grouped by week (date, title, Learn
-  20:00 the evening before, Create 19:00, coloured subject tag, status),
+  20:00 the evening before, Create 19:00, blue subject tag, status),
   search, and one playlist card per subject. ETL in Python is marked
   Video created on 12 Dec 2026 with no schedule slot; other episodes are
   Planned or Lesson ready. Personal progress is not published.
@@ -41,7 +41,10 @@ lists are excluded entirely — no data from them is published here.
   page does not change Apple Reminders.
 - Two subjects at a time; learn at **20:00** the evening before each
   Mon/Wed/Fri video at **19:00**. Holiday pause 25 Dec 2026 – 1 Jan 2027.
-- Black dark-glass theme, cream text, subject colours throughout.
+- Simple colours only: white + blue in light mode, black + blue in
+  dark mode. Blue is the only accent; subject tags/strips vary only by
+  blue intensity. The navbar theme toggle follows the visitor's system
+  preference on first visit and remembers their choice in this browser.
 
 ## How it works
 

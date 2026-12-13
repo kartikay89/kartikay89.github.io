@@ -23,6 +23,12 @@ function fmtShort(s) { const d = parseDay(s); return d.getDate() + " " + MONTHS[
 
 /* ---------- schedule: two subjects at a time, alternating Mon/Wed/Fri ---------- */
 const areaById = {}, topicById = {}, topicArea = {};
+/* Blue is the only accent colour: subjects vary only by blue intensity. */
+const SUBJECT_BLUES = ["#1e40af","#2563eb","#1d4ed8","#2b6cb0","#174ea6","#1f5fa8","#1246a0"];
+function subjectColor(area) {
+  const i = DATA.areas.indexOf(area);
+  return SUBJECT_BLUES[(i < 0 ? 0 : i) % SUBJECT_BLUES.length];
+}
 DATA.areas.forEach(a => { areaById[a.id] = a; a.topics.forEach(t => { topicById[t.id] = t; topicArea[t.id] = a; }); });
 const schedule = {};   // topicId -> {video, learn, learnAt, videoAt, seq}
 const sequence = [];   // topicIds in scheduled order (excludes concepts-7)
@@ -167,7 +173,7 @@ function starterLesson(id) {
       games ? `What visibly changed when you applied it, and why?` : `What happens to order 102, and why is that the honest result?`,
       `When would you avoid this, or what would you check before trusting it?`
     ],
-    videoVisual: `On a black background, the title “${title}” appears over a dark-glass ${games ? "scene" : "table of orders 101, 102 and 103"}. One element glows in the ${a.short} colour as the code is typed in VS Code, then the animation shows exactly that element changing while everything else stays calm and still.`,
+    videoVisual: `On a clean background, the title “${title}” appears over a ${games ? "scene" : "table of orders 101, 102 and 103"}. One element glows blue as the code is typed in VS Code, then the animation shows exactly that element changing while everything else stays calm and still.`,
     diagram: { title: clean, caption: `See ${clean.toLowerCase()} as one clear move: input, the idea, output, check.`,
       kind: "flow", nodes: [games ? "Small scene" : "Orders 101–103", clean, games ? "Player sees it" : "Result you can check", "Edge case"] }
   };
@@ -200,7 +206,12 @@ function go(view) {
   render();
   window.scrollTo({ top:0 });
 }
-function tagBlock(area) { return `<div class="tag-block" style="--c:${area.color};background:${area.color}" aria-hidden="true"><span>${esc(area.short)}</span></div>`; }
+function tagBlock(area, variant) {
+  const len = area.short.length;
+  const size = len <= 4 ? ".72rem" : len <= 7 ? ".66rem" : len <= 9 ? ".6rem" : len <= 11 ? ".55rem" : ".5rem";
+  const cls = variant === "channel" ? "tag-block tag-block--channel" : "tag-block";
+  return `<div class="${cls}" style="--c:${subjectColor(area)};--tag-size:${size};background:${subjectColor(area)}" aria-hidden="true"><span>${esc(area.short)}</span></div>`;
+}
 function statusPill(id) {
   const s = statusOf(id);
   return `<span class="pill ${["learned","video-created","approved","published"].includes(s)?"good":""}">${STATUS_LABEL[s]}</span>`;
@@ -219,7 +230,7 @@ function diagramHtml(diagram, color) {
   const nodes = diagram.nodes || [];
   return `<div class="diagram" style="--c:${color}">
     ${diagram.title ? `<h4>${esc(diagram.title)}</h4>` : ""}
-    <div class="nodes">${nodes.map((n,i)=>`${i?'<span class="arrow" aria-hidden="true">→</span>':""}<div class="node">${esc(n)}</div>`).join("")}</div>
+    <div class="nodes">${nodes.map((n,i)=>`<div class="diagram-step">${i?'<span class="arrow" aria-hidden="true">→</span>':""}<div class="node">${esc(n)}</div></div>`).join("")}</div>
     ${diagram.caption ? `<p class="muted small diagram-caption">${esc(diagram.caption)}</p>` : ""}
   </div>`;
 }
@@ -256,7 +267,7 @@ function blockStatus(b) {
 /* ---------- Home (landing) ---------- */
 function lessonRow(id) {
   const t = topicById[id], a = topicArea[id];
-  return `<div class="row-item" style="border-left:6px solid ${a.color}">
+  return `<div class="row-item" style="border-left:6px solid ${subjectColor(a)}">
     <div class="grow"><strong class="serif row-title">${esc(t.title)}</strong>
       <p class="muted small">${esc(a.short)} · Chapter ${t.n} · ${datesLine(id)}</p></div>
     ${statusPill(id)}
@@ -282,7 +293,7 @@ function renderHome() {
       <div class="progress-bar wide" role="progressbar" aria-valuenow="${cs.learned}" aria-valuemin="0" aria-valuemax="${cs.total}" aria-label="Current block progress"><i style="width:${(cs.learned/cs.total*100).toFixed(1)}%"></i></div>
       <p class="small muted">${c.learned} learned · ${c.unlocked} unlocked · ${c.locked} still locked · ${c.ready} full lessons ready</p>
     </article>
-    <article class="card now-card next-card" style="--c:${na.color}">
+    <article class="card now-card next-card" style="--c:${subjectColor(na)}">
       <p class="eyebrow">Next lesson</p>
       <h2>${esc(nt.title)}</h2>
       <p class="muted">${esc(na.name)} · Chapter ${nt.n} · ${datesLine(nid)}</p>
@@ -344,9 +355,9 @@ function renderRoadmap() {
     <div class="selector-pair ${b.n===cur.n?"current-pair":""}">
       <span class="selector-block">Block ${b.n}${b.n===cur.n?" · now":b.n===cur.n+1?" · next":""}</span>
       ${b.areas.map(id => { const a = areaById[id]; return `
-        <button class="subject-select ${a.id===area.id?"selected":""}" style="--c:${a.color}"
+        <button class="subject-select ${a.id===area.id?"selected":""}" style="--c:${subjectColor(a)}"
           data-roadmap-subject="${a.id}" aria-pressed="${a.id===area.id}">
-          <i style="background:${a.color}"></i>${esc(a.short)}<span>${a.topics.length} chapters</span>
+          <i style="background:${subjectColor(a)}"></i>${esc(a.short)}<span>${a.topics.length} chapters</span>
         </button>`; }).join("")}
     </div>`).join("");
 
@@ -356,13 +367,13 @@ function renderRoadmap() {
     const icon = cls === "done" ? "✓" : t.n;
     return `<div class="tree-row chapter-row ${i%2===0?"left":"right"} ${cls}">
       <div class="tree-node" aria-hidden="true"><span>${icon}</span></div>
-      <button class="card tree-card chapter-card" style="--c:${area.color}" data-roadmap-chapter="${t.id}"
+      <button class="card tree-card chapter-card" style="--c:${subjectColor(area)}" data-roadmap-chapter="${t.id}"
         aria-label="Chapter ${t.n}: ${esc(t.title)} — ${badge}. Open in Subjects">
         <span class="block-meta"><span class="pill ${cls==="current"?"here":cls==="done"?"good":""}">${badge}</span>
           <span class="pill">Chapter ${t.n}</span><span class="pill">${stageOf(t)}</span>
           ${hasFullLesson(t.id)?'<span class="pill good">Full lesson</span>':""}</span>
         <strong class="chapter-title">${esc(t.title)}</strong>
-        <span class="muted small">${datesLine(t.id)} ${lockSvg(isUnlocked(t.id))}</span>
+        <span class="muted small">${datesLine(t.id)}${cls === "locked" ? " " + lockSvg(false) : ""}</span>
       </button>
     </div>`;
   }).join("");
@@ -383,8 +394,8 @@ function renderRoadmap() {
     <p class="muted small">Later, after the 396: ${DATA.laterAreas.map(l=>esc(l.name)).join(" · ")}.</p>
   </div>
 
-  <div class="subject-tree-head" style="--c:${area.color}">
-    <span class="swatch big" style="background:${area.color}"></span>
+  <div class="subject-tree-head" style="--c:${subjectColor(area)}">
+    <span class="swatch big" style="background:${subjectColor(area)}"></span>
     <div>
       <h2>${esc(area.name)}</h2>
       <p class="muted">${esc(area.description)} Block ${area.block} · ${esc(block.title)} ·
@@ -395,7 +406,7 @@ function renderRoadmap() {
     </div>
   </div>
 
-  <div class="tree subject-tree" style="--c:${area.color}">
+  <div class="tree subject-tree" style="--c:${subjectColor(area)}">
     <div class="tree-start"><p><strong>Start</strong> · ${esc(area.short)} foundations</p></div>
     ${nodes}
     <div class="tree-destination subject-destination">
@@ -448,13 +459,13 @@ function renderSubjects() {
     if (q && !topics.length) return "";
     return `<div class="subject-group">
       <button class="area-btn ${expanded?"selected":""}" data-area="${a.id}" aria-expanded="${expanded}">
-        <span class="swatch" style="background:${a.color}"></span>
+        <span class="swatch" style="background:${subjectColor(a)}"></span>
         <span class="grow"><span class="name">${esc(a.short)}</span>
         <span class="meta">Block ${a.block} · ${st.learned}/${st.total} learned · ${st.locked} locked</span></span>
         <span class="chev" aria-hidden="true">›</span>
       </button>
       ${expanded ? `<ul class="topic-list">${topics.map(t=>`
-        <li><button class="topic-row ${ui.selected===t.id?"current":""}" style="--c:${a.color}" data-topic="${t.id}"
+        <li><button class="topic-row ${ui.selected===t.id?"current":""}" style="--c:${subjectColor(a)}" data-topic="${t.id}"
           aria-label="${esc(t.title)} — ${isUnlocked(t.id)?"unlocked":"locked"}">
           <span class="num">${t.n}</span>${lockSvg(isUnlocked(t.id))}
           <span class="grow"><span class="t">${esc(t.title)}</span><span class="cap">${esc(chapterCaption(t))}</span></span>
@@ -556,8 +567,8 @@ function renderReader(id) {
     ${lesson.starter ? `<div class="starter-banner"><strong>Starter lesson.</strong> Generated locally in your browser so you can learn now. A full lesson written with Jarvis replaces it when it syncs — your notes and answers stay put.</div>` : ""}
     <p class="idea">${esc(lesson.idea)}</p>
 
-    ${diagramHtml(lesson.diagram, a.color)}
-    ${(lesson.notice||[]).length ? `<div class="notice-chips">${lesson.notice.map(n=>`<span class="chip">👁 ${esc(n)}</span>`).join("")}</div>` : ""}
+    ${diagramHtml(lesson.diagram, subjectColor(a))}
+    ${(lesson.notice||[]).length ? `<div class="notice-chips">${lesson.notice.map(n=>`<span class="chip">${esc(n)}</span>`).join("")}</div>` : ""}
 
     <h3>Picture it</h3>${paras(lesson.picture)}
     <h3>The concept</h3>${paras(lesson.explanation)}
@@ -565,12 +576,12 @@ function renderReader(id) {
 
     ${(lesson.deepDive||[]).map(sec=>`
       <h3>${esc(sec.heading)}</h3>
-      ${diagramHtml(sec.diagram, a.color)}
+      ${diagramHtml(sec.diagram, subjectColor(a))}
       ${paras(sec.body)}`).join("")}
 
     <h3>Code</h3>
     <div class="codebox">
-      <div class="code-head"><span class="dots" aria-hidden="true"><i style="background:#f87171"></i><i style="background:#fbbf24"></i><i style="background:#4ade80"></i></span>
+      <div class="code-head"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
       <span>${esc(lesson.codeTitle || "lesson")}</span>
       <button type="button" data-copy aria-label="Copy code">Copy</button></div>
       <pre><code>${esc(lesson.code)}</code></pre>
@@ -708,7 +719,7 @@ function renderPractice() {
   const doneCount = tasks.filter(t=>(state.practice[t.id]||{}).done).length;
   const left = shown.map(t=>{
     const p = state.practice[t.id] || {};
-    return `<li><button class="task-row ${ui.practiceSelected===t.id?"current":""}" style="--c:${t.area.color}" data-task="${esc(t.id)}">
+    return `<li><button class="task-row ${ui.practiceSelected===t.id?"current":""}" style="--c:${subjectColor(t.area)}" data-task="${esc(t.id)}">
       <span class="task-check ${p.done?"done":""}" aria-hidden="true">${p.done?"✓":""}</span>
       <span class="grow"><span class="t">${esc(t.prompt.length>110?t.prompt.slice(0,110)+"…":t.prompt)}</span>
       <span class="cap">${esc(t.area.short)} · Ch ${t.topic.n} · ${esc(t.type)}${p.done?" · done":""}</span></span>
@@ -717,7 +728,7 @@ function renderPractice() {
   let right = '<div class="card empty">No practice tasks in this filter yet.</div>';
   if (task) {
     const p = state.practice[task.id] || {};
-    right = `<article class="card practice-detail" style="--c:${task.area.color}">
+    right = `<article class="card practice-detail" style="--c:${subjectColor(task.area)}">
       <p class="eyebrow">${esc(task.area.name)} · Chapter ${task.topic.n} · ${esc(task.type)}</p>
       <h2>${esc(task.topic.title)}</h2>
       <p class="task-prompt">${esc(task.prompt)}</p>
@@ -737,7 +748,7 @@ function renderPractice() {
     </article>`;
   }
   $("#view-practice").innerHTML = `
-  <div class="page-head compact">
+  <div class="page-head compact practice-head">
     <p class="eyebrow">Coding Practice</p>
     <h1>Practice, calmly</h1>
     <p class="lede">${tasks.length} tasks from your lessons, Coding Tasks and DSA chapters · ${doneCount} marked done. Drafts and done ticks live only in this browser.</p>
@@ -813,7 +824,7 @@ function mirrorCardsHtml() {
   const rem = nextReminder();
   return `
   <div class="mirror-cards">
-    <button class="card mirror-card" data-goto="channel" style="--c:${va.color}">
+    <button class="card mirror-card" data-goto="channel" style="--c:${subjectColor(va)}">
       <span class="eyebrow">Channel · next video</span>
       <strong>${esc(vt.title)}</strong>
       <span>${esc(va.short)} · ${fmtDay(schedule[vid].video)} · Create 19:00</span>
@@ -835,14 +846,14 @@ function mondayOf(dateStr) {
 function channelRow(id) {
   const t = topicById[id], a = topicArea[id], sc = schedule[id];
   const status = channelStatus(id);
-  return `<div class="row-item channel-row" style="--c:${a.color}">
+  return `<div class="row-item channel-row" style="--c:${subjectColor(a)}">
     <div class="channel-date"><strong>${fmtShort(sc.video)}</strong><span>${DAYS[parseDay(sc.video).getDay()]}</span></div>
     <div class="grow"><strong class="serif row-title">${esc(t.title)}</strong>
       <p class="muted small">${sc.special
         ? "Video created · no schedule slot"
         : `Learn ${fmtShort(sc.learn)} 20:00 · Create ${fmtShort(sc.video)} 19:00`}</p></div>
     <span class="pill ${status === "Video created" ? "good" : ""}">${status}</span>
-    ${tagBlock(a)}
+    ${tagBlock(a, "channel")}
   </div>`;
 }
 function renderChannel() {
@@ -863,8 +874,8 @@ function renderChannel() {
     <div class="row-list">${list.map(channelRow).join("")}</div>`).join("");
   const playlists = DATA.areas.map(a => {
     const ready = a.topics.filter(t => hasFullLesson(t.id)).length;
-    return `<button class="card playlist-card" data-open-area="${a.id}" style="--c:${a.color}">
-      <span class="swatch" style="background:${a.color}"></span>
+    return `<button class="card playlist-card" data-open-area="${a.id}" style="--c:${subjectColor(a)}">
+      <span class="swatch" style="background:${subjectColor(a)}"></span>
       <strong>${esc(a.short)}</strong>
       <span>${a.topics.length} videos · Block ${a.block}${ready ? ` · ${ready} lesson${ready===1?"":"s"} ready` : ""}</span>
     </button>`;
@@ -875,7 +886,7 @@ function renderChannel() {
     <h1>Data Engineering</h1>
     <p class="lede">The public video plan, in sync with Subjects: learn at 20:00 the evening before, create Mon/Wed/Fri at 19:00. Holiday pause 25 Dec 2026 – 1 Jan 2027.</p>
   </div>
-  <article class="card now-card next-card channel-next" style="--c:${va.color}">
+  <article class="card now-card next-card channel-next" style="--c:${subjectColor(va)}">
     <p class="eyebrow">Next video</p>
     <h2>${esc(vt.title)}</h2>
     <p class="muted">${esc(va.name)} · ${datesLine(vid)} · ${channelStatus(vid)}</p>
@@ -950,6 +961,46 @@ function renderReminders() {
   });
 }
 
+/* ---------- light/dark theme (white+blue / black+blue) ---------- */
+const THEME_KEY = "kartikay-dashboard-theme";
+function applyTheme(theme, persist) {
+  const next = theme === "dark" ? "dark" : "light";
+  document.documentElement.dataset.theme = next;
+  document.documentElement.style.colorScheme = next;
+  const meta = document.getElementById("themeColor");
+  if (meta) meta.setAttribute("content", next === "dark" ? "#000000" : "#ffffff");
+  const toggle = document.getElementById("themeToggle");
+  if (toggle) {
+    const label = next === "dark" ? "Switch to light mode" : "Switch to dark mode";
+    toggle.setAttribute("aria-label", label);
+    toggle.setAttribute("title", label);
+    toggle.setAttribute("aria-pressed", String(next === "dark"));
+  }
+  if (persist) { try { localStorage.setItem(THEME_KEY, next); } catch (e) {} }
+  return next;
+}
+function initTheme() {
+  let stored = null;
+  try { stored = localStorage.getItem(THEME_KEY); } catch (e) {}
+  const initial = stored === "light" || stored === "dark" ? stored
+    : (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+  applyTheme(initial, false);
+  const toggle = document.getElementById("themeToggle");
+  if (toggle) toggle.addEventListener("click", () => {
+    applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true);
+  });
+  if (window.matchMedia) {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = e => {
+      let saved = null;
+      try { saved = localStorage.getItem(THEME_KEY); } catch (err) {}
+      if (saved !== "light" && saved !== "dark") applyTheme(e.matches ? "dark" : "light", false);
+    };
+    if (mq.addEventListener) mq.addEventListener("change", onChange);
+    else if (mq.addListener) mq.addListener(onChange);
+  }
+}
+
 /* ---------- shared bindings / backup / init ---------- */
 function bindCommon(root) {
   root.querySelectorAll("[data-open-lesson]").forEach(b=>b.addEventListener("click",()=>openLesson(b.dataset.openLesson)));
@@ -999,5 +1050,6 @@ $("#resetBtn").addEventListener("click", ()=>{
   state = seedState(); save(); render();
   $("#backupStatus").textContent = "Local progress reset.";
 });
+initTheme();
 save();
 go(ui.view);
