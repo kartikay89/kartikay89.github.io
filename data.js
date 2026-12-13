@@ -1,5 +1,5 @@
 // Kartikay's Learning Dashboard — curriculum + full lessons (static data).
-// Progress, notes and generated starter lessons live only in the visitor's browser.
+// Progress, notes, practice answers and generated starter lessons live only in the visitor's browser.
 window.LEARNING_DATA = {
  "areas": [
   {
@@ -2317,26 +2317,8 @@ window.LEARNING_DATA = {
  ],
  "lessons": {
   "sql-8": {
-   "idea": "An INNER JOIN keeps only rows with a match on both sides, so unmatched rows disappear without warning.",
-   "explanation": "An INNER JOIN combines two tables by matching values in a shared key, such as customer_id. A row appears in the result only when that key finds a partner in the other table. Unmatched rows from either side are left out, with no error and no placeholder row. This makes INNER JOIN useful for clean matched records, but risky when missing reference data should still be reported. Checking row counts before and after the join helps reveal silent loss.",
-   "example": "Customers are 1 Asha, 2 Ben, and 3 Cara, while order 101 belongs to customer 1, order 102 belongs to customer 2, and order 103 belongs to customer 4. The join returns order 101 (1200, completed) with Asha and order 102 (amount missing, pending) with Ben. Order 103 (45, completed) disappears because customer 4 is absent, and Cara disappears because she has no order.",
-   "picture": "Picture a dance floor where each order needs its customer as a partner. Anyone left without a partner quietly leaves the floor.",
    "code": "-- Orders: 101, 102, 103\n-- Customers: 1, 2, 3\nSELECT\n  o.order_id,\n  o.amount,\n  o.status,\n  c.customer_name\nFROM orders AS o\nINNER JOIN customers AS c\n  ON o.customer_id = c.customer_id\nORDER BY o.order_id;\n-- Result: 101 and 102 only",
    "codeTitle": "inner_join.sql",
-   "exercise": "Create the orders and customers from the example, run the INNER JOIN, and note which rows vanish from each side. Then add customer 4, run the query again, and explain why order 103 returns while Cara still does not.",
-   "interviewQ": "Your INNER JOIN returns fewer rows than the orders table, yet no error occurs. How do you investigate whether that loss is correct?",
-   "interviewA": "I would compare row counts and use an anti-join or LEFT JOIN with a NULL check to list the unmatched orders and customers. Then I would check for missing reference data, mistyped keys, and NULL join keys, because NULL never matches NULL. I would also check duplicate keys on the lookup side, since duplicates can multiply rows rather than remove them. The join stays INNER only if the business rule truly requires a match on both sides.",
-   "notice": [
-    "Notice order 103 vanishes without a matching customer.",
-    "Notice Cara vanishes without a matching order.",
-    "Notice order 102 stays despite its missing amount."
-   ],
-   "teachBack": [
-    "Why do order 103 and Cara both disappear from the result?",
-    "Why does order 102 stay even though its amount is missing?",
-    "How would you prove whether the lost rows are expected?"
-   ],
-   "videoVisual": "On a black background, two dark-glass tables glide towards each other and matching customer_id cells glow soft green. Rows 101 and 102 lock together in the centre, while order 103 and Cara dim and slide away as the voice asks where they went. Keep the frame clean, with no top labels, no dock, and no falling stars.",
    "diagram": {
     "caption": "See orders 101 and 102 stay, while unmatched order 103 and customer Cara fade away.",
     "kind": "join",
@@ -2347,29 +2329,29 @@ window.LEARNING_DATA = {
      "Only 101, 102"
     ],
     "title": "Only Matches Survive"
-   }
+   },
+   "example": "Customers are 1 Asha, 2 Ben, and 3 Cara, while order 101 belongs to customer 1, order 102 belongs to customer 2, and order 103 belongs to customer 4. The join returns order 101 (1200, completed) with Asha and order 102 (amount missing, pending) with Ben. Order 103 (45, completed) disappears because customer 4 is absent, and Cara disappears because she has no order.",
+   "exercise": "Create the orders and customers from the example, run the INNER JOIN, and note which rows vanish from each side. Then add customer 4, run the query again, and explain why order 103 returns while Cara still does not.",
+   "explanation": "An INNER JOIN combines two tables by matching values in a shared key, such as customer_id. A row appears in the result only when that key finds a partner in the other table. Unmatched rows from either side are left out, with no error and no placeholder row. This makes INNER JOIN useful for clean matched records, but risky when missing reference data should still be reported. Checking row counts before and after the join helps reveal silent loss.",
+   "idea": "An INNER JOIN keeps only rows with a match on both sides, so unmatched rows disappear without warning.",
+   "interviewA": "I would compare row counts and use an anti-join or LEFT JOIN with a NULL check to list the unmatched orders and customers. Then I would check for missing reference data, mistyped keys, and NULL join keys, because NULL never matches NULL. I would also check duplicate keys on the lookup side, since duplicates can multiply rows rather than remove them. The join stays INNER only if the business rule truly requires a match on both sides.",
+   "interviewQ": "Your INNER JOIN returns fewer rows than the orders table, yet no error occurs. How do you investigate whether that loss is correct?",
+   "notice": [
+    "Notice order 103 vanishes without a matching customer.",
+    "Notice Cara vanishes without a matching order.",
+    "Notice order 102 stays despite its missing amount."
+   ],
+   "picture": "Picture a dance floor where each order needs its customer as a partner. Anyone left without a partner quietly leaves the floor.",
+   "teachBack": [
+    "Why do order 103 and Cara both disappear from the result?",
+    "Why does order 102 stay even though its amount is missing?",
+    "How would you prove whether the lost rows are expected?"
+   ],
+   "videoVisual": "On a black background, two dark-glass tables glide towards each other and matching customer_id cells glow soft green. Rows 101 and 102 lock together in the centre, while order 103 and Cara dim and slide away as the voice asks where they went. Keep the frame clean, with no top labels, no dock, and no falling stars."
   },
   "databricks-1": {
-   "idea": "A warehouse stores clean tables, a lake stores raw files, and a lakehouse gives you tables on top of files.",
-   "explanation": "A data warehouse stores data as clean, structured tables that are ready for SQL reports, but it is less suited to raw or messy files. A data lake stores raw files cheaply in their original form, including tables, JSON, images and clicks, but finding trustworthy data can become hard. A lakehouse keeps those files in open storage and adds a table layer on top, with schema, transactions and governance. That means one copy of the data can serve both reporting and machine learning without copying it between systems. The trade-off is that the table layer adds management and tooling, while a plain lake is simpler to dump data into.",
-   "example": "Orders 101 (1200, completed) and 103 (45, completed) fit neatly into a warehouse table for a revenue report. In a lake, the same orders could arrive as raw JSON files beside click logs, including order 102 (amount missing, pending), with no clean table yet. In a lakehouse, those files stay in storage, but a table layer presents them as one governed orders table that SQL can query.",
-   "picture": "Think of a warehouse as labelled shelves, a lake as a storage yard, and a lakehouse as labelled shelves built in the yard. You keep cheap storage, but you can still find things quickly.",
    "code": "-- Lakehouse: a table on files\nCREATE TABLE orders (\n  order_id INT,\n  amount DECIMAL(10, 2),\n  status STRING\n)\nUSING DELTA\nLOCATION 's3://lake/orders/';\nINSERT INTO orders VALUES\n  (101, 1200, 'completed'),\n  (102, NULL, 'pending'),\n  (103, 45, 'completed');",
    "codeTitle": "lakehouse_orders.sql",
-   "exercise": "Draw three boxes for warehouse, lake and lakehouse, and place orders 101, 102 and 103 plus a click log in each one. Then write one sentence for each box saying what is easy and what is hard there.",
-   "interviewQ": "When would you choose a lakehouse over a separate warehouse and lake?",
-   "interviewA": "I would choose a lakehouse when the same data must serve SQL reporting and data science, and copying it between systems adds cost and delay. It keeps data in open file storage while adding schema enforcement, transactions and governance through the table layer. A warehouse can still suit tightly governed reporting alone, and a plain lake can suit cheap raw landing. The choice depends on query needs, governance and how much platform management the team can support.",
-   "notice": [
-    "Notice the warehouse shows a tidy orders table.",
-    "Notice the lake shows raw files, not tables.",
-    "Notice the lakehouse keeps both together."
-   ],
-   "teachBack": [
-    "What does a warehouse store, and what is it best for?",
-    "What does a lake store, and what can go wrong there?",
-    "How does a lakehouse combine tables and files?"
-   ],
-   "videoVisual": "On a black background, three dark-glass panels appear side by side: a tidy orders table, a pile of raw files, and the same files with a glowing table outline above them. The table rows glow in the warehouse panel, the files drift loosely in the lake panel, then both align and glow together in the lakehouse panel as the voice points out tables, files, and both together.",
    "diagram": {
     "caption": "See clean tables, raw files, then both in one place.",
     "kind": "layers",
@@ -2379,93 +2361,417 @@ window.LEARNING_DATA = {
      "Lakehouse: both together"
     ],
     "title": "Warehouse, Lake, Lakehouse"
-   }
+   },
+   "example": "Orders 101 (1200, completed) and 103 (45, completed) fit neatly into a warehouse table for a revenue report. In a lake, the same orders could arrive as raw JSON files beside click logs, including order 102 (amount missing, pending), with no clean table yet. In a lakehouse, those files stay in storage, but a table layer presents them as one governed orders table that SQL can query.",
+   "exercise": "Draw three boxes for warehouse, lake and lakehouse, and place orders 101, 102 and 103 plus a click log in each one. Then write one sentence for each box saying what is easy and what is hard there.",
+   "explanation": "A data warehouse stores data as clean, structured tables that are ready for SQL reports, but it is less suited to raw or messy files. A data lake stores raw files cheaply in their original form, including tables, JSON, images and clicks, but finding trustworthy data can become hard. A lakehouse keeps those files in open storage and adds a table layer on top, with schema, transactions and governance. That means one copy of the data can serve both reporting and machine learning without copying it between systems. The trade-off is that the table layer adds management and tooling, while a plain lake is simpler to dump data into.",
+   "idea": "A warehouse stores clean tables, a lake stores raw files, and a lakehouse gives you tables on top of files.",
+   "interviewA": "I would choose a lakehouse when the same data must serve SQL reporting and data science, and copying it between systems adds cost and delay. It keeps data in open file storage while adding schema enforcement, transactions and governance through the table layer. A warehouse can still suit tightly governed reporting alone, and a plain lake can suit cheap raw landing. The choice depends on query needs, governance and how much platform management the team can support.",
+   "interviewQ": "When would you choose a lakehouse over a separate warehouse and lake?",
+   "notice": [
+    "Notice the warehouse shows a tidy orders table.",
+    "Notice the lake shows raw files, not tables.",
+    "Notice the lakehouse keeps both together."
+   ],
+   "picture": "Think of a warehouse as labelled shelves, a lake as a storage yard, and a lakehouse as labelled shelves built in the yard. You keep cheap storage, but you can still find things quickly.",
+   "teachBack": [
+    "What does a warehouse store, and what is it best for?",
+    "What does a lake store, and what can go wrong there?",
+    "How does a lakehouse combine tables and files?"
+   ],
+   "videoVisual": "On a black background, three dark-glass panels appear side by side: a tidy orders table, a pile of raw files, and the same files with a glowing table outline above them. The table rows glow in the warehouse panel, the files drift loosely in the lake panel, then both align and glow together in the lakehouse panel as the voice points out tables, files, and both together."
   },
   "sql-1": {
-   "idea": "SELECT chooses which columns come back — the rows stay, the view narrows.",
-   "explanation": "SELECT is how you ask a table for specific columns: you name the columns you want, in the order you want them, and the database returns a new table containing just those columns for every row. The original table is never changed, because a query reads data rather than editing it, and the result is itself a table that later clauses can filter, sort and join. Writing SELECT * asks for every column, which is handy while exploring but wasteful and fragile in real pipelines, where naming columns explicitly keeps the result stable when the table grows a new column. Almost every SQL statement you will ever write starts with this one choice: which columns do I actually need?",
-   "example": "Ask for SELECT amount, status FROM orders and all three orders come back, but only two facts about each: 1200 completed, missing pending, 45 completed. Order 102's empty amount is still there to notice — SELECT chose the columns, it did not clean or hide any rows.",
-   "picture": "A wide spreadsheet, and you cover every column except the two you need with your hands. Nothing is deleted — you are only choosing what to look at. SELECT is those two hands.",
-   "code": "SELECT amount, status\nFROM orders;\n\n-- amount | status\n-- 1200   | completed   (order 101)\n-- NULL   | pending     (order 102)\n-- 45     | completed   (order 103)",
+   "code": "-- Two columns, in this order\nSELECT order_id, amount\nFROM orders;\n\n-- Rename for the reader\nSELECT\n    order_id AS id,\n    amount AS order_amount,\n    status\nFROM orders;",
    "codeTitle": "select_columns.sql",
-   "exercise": "From the orders table, write a query that returns only order_id and status. Then swap the column order and run it again. What changed, and what stayed exactly the same?",
-   "interviewQ": "Why avoid SELECT * in production queries?",
-   "interviewA": "SELECT * reads every column, which wastes I/O and network when only a few are needed, and it breaks silently when the table schema changes — a new column suddenly flows downstream. Naming columns explicitly is cheaper, clearer about intent, and stable against schema drift.",
-   "notice": [
-    "Notice all three orders return — SELECT narrows columns, not rows.",
-    "Order 102's missing amount is still visible.",
-    "The original table is untouched; only the view changed."
+   "commonMistakes": [
+    {
+     "fix": "Name the needed columns so the output shape stays stable when the source table gains a column.",
+     "mistake": "Using SELECT * in a saved production pipeline because it is quicker to type."
+    },
+    {
+     "fix": "Remember that SELECT only shapes the result, while the stored orders keep every column and value.",
+     "mistake": "Thinking SELECT changes or deletes columns in the stored table."
+    },
+    {
+     "fix": "Separate columns with commas and write AS openly, as in amount AS order_amount.",
+     "mistake": "Forgetting a comma, so one column name is read as an alias for another."
+    },
+    {
+     "fix": "Arithmetic with NULL normally returns NULL, so handle missing amounts deliberately when zero is truly intended.",
+     "mistake": "Expecting a calculated column to turn a NULL amount into zero."
+    }
    ],
-   "teachBack": [
-    "What does SELECT choose, and what does it leave alone?",
-    "Does a SELECT change the original table?",
-    "When is SELECT * acceptable, and when is it not?"
+   "deepDive": [
+    {
+     "body": "A table stores rows with named columns, and SELECT names the columns to return. This choice is called projection. It does not change the stored orders, remove rows, or fill missing values. Order 101 still has amount 1200, order 102 still has a NULL amount, and order 103 still has amount 45.\n\nThe database reads the named columns and builds a result table with that shape. Unnamed columns simply stay out of the result. That separation matters because storage can hold customer details, timestamps, and internal flags while a report receives only order_id and amount. A narrow result is easier to read, check, and pass to the next tool.",
+     "diagram": {
+      "caption": "All three rows remain while only two columns are returned.",
+      "kind": "table",
+      "nodes": [
+       "stored orders",
+       "choose two columns",
+       "101, 1200",
+       "102, NULL",
+       "103, 45"
+      ],
+      "title": "Projection Keeps Rows"
+     },
+     "heading": "What Projection Really Means"
+    },
+    {
+     "body": "The order written after SELECT becomes the order in the result. Writing status before amount shows status in the leftmost result column, even when amount sits earlier in the stored table. The values do not move between rows. Order 101 remains completed with 1200, and order 103 remains completed with 45.\n\nAn alias gives a result column a clearer name for that query. Writing amount AS order_amount changes the heading, not the stored column name or its values. Aliases help dashboards and downstream code when source names are vague. Use AS openly, because bare aliases can be misread when a comma is missing.",
+     "diagram": {
+      "caption": "The written list controls both result order and result headings.",
+      "kind": "flow",
+      "nodes": [
+       "status, amount",
+       "amount AS order_amount",
+       "completed, 1200",
+       "pending, NULL"
+      ],
+      "title": "Order Then Alias"
+     },
+     "heading": "Column Order And Aliases"
+    },
+    {
+     "body": "SELECT * asks for every column currently in the table. That is handy while exploring an unfamiliar orders table in a notebook. It becomes risky in saved pipelines because a new column can quietly enter the output. A downstream job expecting three columns may then receive four and fail or write the wrong shape.\n\nExtra columns also cost reading, memory, and network time, especially with wide text or nested fields. Naming columns makes the contract visible during review. A reader can see that the job needs order_id, amount, and status, rather than guessing. Exploration can be broad, while production queries should be deliberate and stable.",
+     "diagram": {
+      "caption": "A new stored column can silently change a star result.",
+      "kind": "quality",
+      "nodes": [
+       "SELECT *",
+       "new column arrives",
+       "output shape changes",
+       "downstream job breaks"
+      ],
+      "title": "Star Hides Shape"
+     },
+     "heading": "Why SELECT Star Hurts"
+    },
+    {
+     "body": "SELECT can also return a value worked out from stored columns. Writing amount * 2 AS double_amount gives 2400 for order 101 and 90 for order 103. Order 102 gives NULL, because arithmetic with a missing amount stays missing. The stored amount remains unchanged, since the expression only shapes the result.\n\nA constant can be selected too, such as 'EUR' AS currency, repeating the same label on every row. CASE expressions can turn status into a friendlier label without editing source data. Keep expressions readable and alias them clearly. When logic grows complex, test the NULL case beside the normal cases before trusting it.",
+     "diagram": {
+      "caption": "Expressions create result values while stored amounts stay unchanged.",
+      "kind": "flow",
+      "nodes": [
+       "amount values",
+       "amount * 2",
+       "101 gives 2400",
+       "102 gives NULL",
+       "103 gives 90"
+      ],
+      "title": "Calculated Result Columns"
+     },
+     "heading": "Expressions Create New Columns"
+    },
+    {
+     "body": "In columnar formats such as Parquet, naming fewer columns can mean reading far less data from storage. The engine can skip whole column chunks that the query never asks for. This saving grows when orders carry many wide columns and only amount is needed. In row formats, the saving may be smaller, yet less data still crosses the network.\n\nExplicit columns also protect privacy and cost control. A query needing status should not drag customer email addresses into logs, extracts, or a dashboard. Senior engineers treat the column list as a contract with readers and systems downstream. It states what is needed, what may be shared, and what should stay untouched.",
+     "diagram": {
+      "caption": "Columnar storage can skip column chunks the query never requests.",
+      "kind": "formats",
+      "nodes": [
+       "Parquet orders",
+       "request amount only",
+       "skip other chunks",
+       "smaller result moves"
+      ],
+      "title": "Reading Fewer Columns"
+     },
+     "heading": "Columns At Production Scale"
+    }
    ],
-   "videoVisual": "Black background. A dark-glass orders table glows with all its columns; the amount and status columns light up and slide forward together while the rest dim back. All three rows stay — order 102's empty amount cell pulses gently amber.",
    "diagram": {
-    "caption": "All three orders return; only the columns you name are shown.",
+    "caption": "See three order rows shrink to only the requested columns.",
     "kind": "table",
     "nodes": [
-     "Orders table",
-     "SELECT amount, status",
-     "Two columns back"
+     "orders table",
+     "order_id, amount",
+     "101, 1200",
+     "102, NULL",
+     "103, 45"
     ],
-    "title": "Choose the columns"
-   }
-  },
-  "python-1": {
-   "idea": "A variable is a name stuck on a value, so your code can talk about it.",
-   "explanation": "A variable is a name attached to a value, created the moment you assign with =, so later lines can use the name instead of repeating the value. Every value also has a type — whole numbers are int, decimals are float, text is str, true-or-false is bool — and the type decides what operations make sense, because adding two numbers works while adding a number to text does not. Python figures the type out from the value itself, and reassigning a name simply moves the label to a new value. Choosing clear names like amount and status, rather than x and y, is what makes pipeline code readable months later.",
-   "example": "Write amount = 1200 and status = \"completed\" for order 101, and Python remembers both under their names; print(amount) shows 1200 without you typing the number again. For order 102 the amount is missing, so amount = None says that honestly — None is Python's way of writing 'no value here', the same empty cell we saw in the table.",
-   "picture": "Labelled jars on a kitchen shelf: one says 'rice', one says 'lentils'. The label is not the food — it is how you find the food again. A variable is the label; the value is what is inside the jar.",
-   "code": "order_id = 101\namount = 1200\nstatus = \"completed\"\n\nprint(order_id, amount, status)\nprint(type(amount))   # <class 'int'>\n\namount = None         # order 102: amount missing\nprint(amount)         # None — not zero, honestly empty",
-   "codeTitle": "variables.py",
-   "exercise": "Create variables for order 103 (amount 45, completed) and print them. Then reassign amount to 50 and print again. Which line changed the label, and what happened to the old value?",
-   "interviewQ": "What are Python's basic types, and why does type matter in data work?",
-   "interviewA": "The basics are int, float, str, bool and NoneType. Type matters because operations depend on it: '1200' the string will not add to 45 the number, and silent type drift — numbers arriving as text from a CSV — is one of the most common pipeline bugs. Seniors check types at the boundary, not after the failure.",
+    "title": "Choosing Columns Visually"
+   },
+   "example": "From orders, SELECT order_id, amount returns three rows with two columns. Order 101 shows 1200, order 102 shows NULL because its amount is missing, and order 103 shows 45. The status column is absent from the result, although completed and pending remain stored in the table.",
+   "exercise": "Spend five minutes writing three queries against orders: one with amount only, one with status before amount, and one renaming amount AS order_amount. Predict each result for orders 101, 102, and 103 before running it, then compare the column order, headings, and NULL.",
+   "explanation": "SELECT lists the columns a query returns from a table, and this choice is called projection. The database builds a result with those columns in the written order, while unnamed columns stay out. Aliases can rename a column for the result, and expressions can create a calculated column from stored values. Choosing columns does not remove rows, change stored data, or replace a NULL with zero. Naming columns deliberately keeps results clear, stable, and cheaper to move than asking for everything.",
+   "idea": "SELECT chooses which columns appear in the result, without changing the stored table.",
+   "interviewA": "I would name the columns because the list acts as a stable contract for downstream jobs. If a new column appears upstream, SELECT * can change the output shape without any code review. Naming columns also avoids reading and moving data the job does not need, which matters with wide tables. I still use SELECT * briefly while exploring, then replace it before saving the query.",
+   "interviewQ": "Why would you avoid SELECT * in a production pipeline, even when you need most columns?",
+   "interviewQuestions": [
+    {
+     "answer": "I would name the columns because the list acts as a stable contract for downstream jobs. If a new column appears upstream, SELECT * can change the output shape without any code review. Naming columns also avoids reading and moving data the job does not need, which matters with wide tables. I still use SELECT * briefly while exploring, then replace it before saving the query.",
+     "followUp": "What would you do if the downstream job genuinely needed every current column?",
+     "question": "Why would you avoid SELECT * in a production pipeline, even when you need most columns?"
+    },
+    {
+     "answer": "Projection chooses which columns appear in the result, such as order_id and amount from orders. Filtering chooses which rows appear, and that is normally the job of WHERE. A query can do both, returning fewer columns and fewer rows at the same time. Keeping the two ideas separate makes query behaviour much easier to reason about.",
+     "followUp": "Which clause would you add to return only completed orders?",
+     "question": "What is projection in SQL, and how is it different from filtering rows?"
+    },
+    {
+     "answer": "Yes, because the result columns appear in the order written after SELECT. That order can matter to dashboards, files, and code that reads positions rather than names. It does not change the stored table or move values between rows. A stable, deliberate order makes outputs easier to compare and review.",
+     "followUp": "Why is reading result columns by name safer than reading them by position?",
+     "question": "Does the order of columns in SELECT matter if the same columns are chosen?"
+    },
+    {
+     "answer": "The dashboard query probably used SELECT *, so the new upstream column entered the result automatically. I would replace the star with the explicit columns the dashboard needs. I would also check logs and extracts, because the email address may have travelled further than intended. A schema check on the output would help catch the next silent change.",
+     "followUp": "How would you stop sensitive columns reaching a dashboard in future?",
+     "question": "A dashboard suddenly shows an extra customer_email column after an upstream change. What likely happened, and how would you fix it?"
+    },
+    {
+     "answer": "Use this query: SELECT order_id, status, amount AS order_amount FROM orders; It returns order 101 as completed with 1200, order 102 as pending with NULL, and order 103 as completed with 45. The alias changes only the result heading, not the stored amount column.",
+     "followUp": "How would you add a calculated column showing twice each amount?",
+     "question": "Write a query returning order_id, status, and amount renamed as order_amount from orders."
+    },
+    {
+     "answer": "Parquet stores values column by column, so the engine can read only the column chunks named in SELECT. Unrequested wide columns can be skipped rather than decoded and moved across the network. This is often called column pruning, and the saving grows with table width and data volume. The benefit is smaller when the query truly needs nearly every column.",
+     "followUp": "What other Parquet feature could help the engine skip data before reading it?",
+     "question": "Why can choosing fewer columns make a query much faster on Parquet data?"
+    }
+   ],
    "notice": [
-    "Notice the name is a label — the value lives behind it.",
-    "1200 is an int; \"completed\" is a str. Types decide what works.",
-    "Order 102's missing amount becomes None, not zero."
+    "Notice order 102 keeps its NULL amount.",
+    "Notice status disappears when it is not selected.",
+    "Notice column order follows the SELECT list.",
+    "Notice stored orders remain unchanged after selecting."
+   ],
+   "picture": "Imagine a wide spreadsheet behind glass, and SELECT as choosing which columns to photocopy. The original sheet stays complete, while your copy shows only order_id and amount.",
+   "practiceQuestions": [
+    {
+     "hint": "Think about the difference between a result and the stored table.",
+     "modelAnswer": "It returns a result with order_id and amount for each row, in that column order. It does not change, delete, or rearrange the stored orders table, and unnamed columns such as status simply stay out of the result.",
+     "question": "In your own words, what does SELECT order_id, amount FROM orders do to the stored orders table?"
+    },
+    {
+     "hint": "Follow the written column order and keep the missing amount missing.",
+     "modelAnswer": "The result has status first and amount second. Order 101 gives completed and 1200, order 102 gives pending and NULL, and order 103 gives completed and 45.",
+     "question": "Predict the result of SELECT status, amount FROM orders for orders 101, 102, and 103."
+    },
+    {
+     "hint": "Use AS to rename the result heading.",
+     "modelAnswer": "SELECT order_id, amount AS order_amount FROM orders;",
+     "question": "Write a query that returns order_id and amount renamed as order_amount from orders."
+    },
+    {
+     "hint": "Look closely at what separates the two column names.",
+     "modelAnswer": "The comma is missing, so amount can be read as an alias for order_id and only one result column appears. The fix is SELECT order_id, amount FROM orders, or SELECT order_id AS id, amount FROM orders if renaming was intended.",
+     "question": "Spot the bug: SELECT order_id amount FROM orders. What goes wrong, and what is the fix?"
+    },
+    {
+     "hint": "Choose for the report need, not for everything available.",
+     "modelAnswer": "It should select only order_id and status. Naming those columns keeps the report stable, avoids moving unneeded data, and stops customer_email reaching a report that has no need for it.",
+     "question": "A weekly report needs only order_id and status, but the orders table also holds customer_email. Which columns should the saved query select, and why?"
+    },
+    {
+     "hint": "One of the three amounts is missing.",
+     "modelAnswer": "Order 101 gives 2400, order 102 gives NULL because arithmetic with NULL stays NULL, and order 103 gives 90. The stored amount values do not change, because the expression only creates a result column.",
+     "question": "Predict amount * 2 AS double_amount for orders 101, 102, and 103, and say whether stored amount changes."
+    }
    ],
    "teachBack": [
-    "In your own words, what is a variable?",
-    "What type is 1200, and what type is \"completed\"?",
-    "Why is None the honest value for order 102's amount, not 0?"
+    "What does projection mean, and what does SELECT leave unchanged?",
+    "Why is SELECT * useful while exploring but risky in production?",
+    "What happens to order 102 when you select or calculate from its amount?"
    ],
-   "videoVisual": "Black background. Three glowing jars appear, labels fading in one by one: order_id, amount, status. Values settle inside — 101, 1200, completed. Then the amount jar empties and its label reads None while the voice points out order 102.",
+   "videoVisual": "On a black dark-glass surface, a wide orders table glows softly, then the order_id and amount columns lift forward while status and customer columns fade back. Three rows settle into a narrow result card showing 101 with 1200, 102 with a hollow glowing NULL, and 103 with 45, while the original table remains complete behind it. The voice points out that rows stay, columns are chosen, and nothing stored has changed."
+  },
+  "python-1": {
+   "code": "order_id = 101\norder_amount = 1200\norder_status = \"completed\"\nis_completed = True\nprint(order_id)\nprint(order_amount)\nprint(order_status)\nprint(type(order_amount))\norder_id = 102\norder_amount = None\norder_status = \"pending\"\nprint(order_id, order_amount, order_status)",
+   "codeTitle": "variables_and_types.py",
+   "commonMistakes": [
+    {
+     "fix": "Say it aloud as order_id gets 101, meaning the name now points to that value.",
+     "mistake": "Reading order_id = 101 as a maths equality instead of assignment."
+    },
+    {
+     "fix": "Quotes make it text, so remove them for a number or convert text deliberately with int() or float().",
+     "mistake": "Writing order_amount = '1200' with quotes and then expecting numeric addition."
+    },
+    {
+     "fix": "Use None for missing, because 0 claims the amount is known and empty text is still a string value.",
+     "mistake": "Using 0 or empty text for order 102 when its amount is missing."
+    },
+    {
+     "fix": "Use clear snake_case names such as order_amount, and leave built-in names free for their tools.",
+     "mistake": "Using vague names like x, or reusing built-in names like type, for variables."
+    }
+   ],
+   "deepDive": [
+    {
+     "body": "When you write order_id = 101, Python creates the integer value 101 and attaches the name order_id to it. The equals sign means assignment, not a maths claim that both sides are equal. Later, order_amount = 1200 gives another name its own value, while order_status = 'completed' attaches a name to text.\n\nReading the name gives you the value it currently points to, so print(order_id) shows 101 on screen. You can point the same name at a new value later, for example when you move from order 101 to order 103. The old value is not edited in place; the name simply moves.",
+     "diagram": {
+      "caption": "See each name pointing at the value it currently holds.",
+      "kind": "structure",
+      "nodes": [
+       "order_id = 101",
+       "order_amount = 1200",
+       "status = 'completed'"
+      ],
+      "title": "Assignment attaches names"
+     },
+     "heading": "A name points to value"
+    },
+    {
+     "body": "Python values carry a type, which tells Python what the value is and what you may do with it. An int holds whole numbers such as 101 and 1200, a float holds decimal numbers such as 45.0, and a str holds text such as 'pending'. A bool holds True or False, for example is_completed = True for order 101.\n\nNone is its own type, NoneType, and it means a value is missing. Order 102 has no amount yet, so order_amount = None is honest, while 0 would wrongly claim the amount is known to be zero. Use type(order_amount) whenever you need Python to tell you what you are holding.",
+     "diagram": {
+      "caption": "See how the same-looking data means different things by type.",
+      "kind": "table",
+      "nodes": [
+       "101 is int",
+       "'pending' is str",
+       "True is bool",
+       "None is missing"
+      ],
+      "title": "Types carry meaning"
+     },
+     "heading": "The five basic types"
+    },
+    {
+     "body": "Types matter because operations depend on them. Adding numbers gives a number, so 1200 + 45 gives 1245, but adding text joins it, so '1200' + '45' gives '120045'. Trying 1200 + '45' raises a TypeError, because Python will not guess whether you meant maths or joining text.\n\nThis protects you, but it also means dirty input must be cleaned before use. Amounts read from a CSV file often arrive as text, even when they look numeric. Convert them deliberately with int() or float(), and decide what to do with missing amounts before any total is calculated.",
+     "diagram": {
+      "caption": "See how type changes what the plus sign does.",
+      "kind": "flow",
+      "nodes": [
+       "1200 + 45",
+       "gives 1245",
+       "'1200' + '45'",
+       "gives '120045'"
+      ],
+      "title": "Same plus, different result"
+     },
+     "heading": "Types decide what works"
+    },
+    {
+     "body": "Names may contain letters, numbers and underscores, but they must not start with a number, and they cannot contain spaces. Python is case-sensitive, so Order_id and order_id are different names. Clear snake_case names such as order_amount and is_completed tell the reader what the value means without a comment.\n\nAvoid names that hide meaning, such as x, data2 or temp, especially in pipeline code that other people will maintain. Also avoid reusing built-in names such as type, list or id for your own variables, because you then lose easy access to those tools. A good name is small documentation that travels with the value.",
+     "diagram": {
+      "caption": "See clear, vague and invalid names side by side.",
+      "kind": "structure",
+      "nodes": [
+       "order_amount is clear",
+       "x is vague",
+       "2order is invalid",
+       "type is built-in"
+      ],
+      "title": "Clear names help"
+     },
+     "heading": "Naming rules and habits"
+    },
+    {
+     "body": "In data engineering, types are a contract about what a column means. An order amount should be numeric, a status should be text from a small allowed set, and a missing amount for order 102 should stay None until it is known. If amounts arrive as text, sums, sorting and joins can all quietly go wrong.\n\nPython itself is dynamically typed, so a name can later point to a value of a different type, but production code should not rely on that freedom. Type hints such as order_amount: float | None state your intent clearly, even though Python does not enforce them at run time. Clear types, checked early, stop small input problems becoming wrong reports.",
+     "diagram": {
+      "caption": "See text converted early while missing stays missing.",
+      "kind": "flow",
+      "nodes": [
+       "CSV text '1200'",
+       "convert to number",
+       "None stays missing",
+       "safe total"
+      ],
+      "title": "Types protect pipelines"
+     },
+     "heading": "Types in data pipelines"
+    }
+   ],
    "diagram": {
-    "caption": "Each name points at one value, and the value has a type.",
+    "caption": "See each name attached to a value with its own type.",
     "kind": "structure",
     "nodes": [
      "order_id = 101",
      "amount = 1200",
-     "status = completed"
+     "status = 'completed'",
+     "missing = None"
     ],
-    "title": "Names on values"
-   }
-  },
-  "sql-2": {
-   "idea": "WHERE keeps only the rows that pass your condition — the rest never come back.",
-   "explanation": "WHERE filters rows by a condition that is tested against every row in the table: rows where the condition is true are returned, rows where it is false are left out, and the original table is never changed. It pairs with SELECT, which chooses the columns, so together they answer the two basic questions of SQL — which columns, and which rows. One subtlety matters immediately: a comparison against NULL is never true, not even NULL = NULL, because NULL means unknown rather than a value, so missing data needs IS NULL to be found. Filtering early is also a performance habit, since every row WHERE removes is a row the rest of the query never has to carry.",
-   "example": "Run SELECT order_id, amount FROM orders WHERE status = 'completed' and the bouncer checks all three orders: 101 passes with 1200, 103 passes with 45, and 102 is turned away because it is still pending. The result is exactly the clean pair every total wants — and notice the missing amount never even reached the answer.",
-   "picture": "A bouncer at a door with one instruction: only completed orders get in. Every row is checked against the rule; the ones that pass walk through, the rest turn away. WHERE is that bouncer.",
-   "code": "SELECT order_id, amount\nFROM orders\nWHERE status = 'completed';\n\n-- order_id | amount\n-- 101      | 1200\n-- 103      | 45\n-- (102 is pending, so it never comes back)",
-   "codeTitle": "where_filter.sql",
-   "exercise": "Write a query returning only pending orders. Then write one returning orders with amount greater than 100. For each, say out loud which of 101, 102, 103 pass before you run it.",
-   "interviewQ": "What is the difference between WHERE and HAVING?",
-   "interviewA": "WHERE filters individual rows before any grouping happens; HAVING filters groups after GROUP BY and aggregation. So WHERE status = 'completed' removes pending orders row by row, while HAVING COUNT(*) > 10 keeps only groups with more than ten rows. Using WHERE where possible is also faster, because fewer rows reach the aggregation.",
+    "title": "Names point to values"
+   },
+   "example": "For order 101, order_amount = 1200 and order_status = 'completed', so printing both shows 1200 and completed. For order 102, order_amount = None and order_status = 'pending', which says the amount is missing rather than zero. Order 103 then reuses the same names with 45 and 'completed', showing that a name can move to a new value.",
+   "exercise": "Spend five minutes creating variables for order 103, with amount 45 and status 'completed', then print each value with its type. Then change the amount to None, print it again, and write one sentence on why None is not the same as 0.",
+   "explanation": "A variable is a name you attach to a value so you can use that value again by name. Writing order_id = 101 attaches the name order_id to the integer 101, and print(order_id) shows 101 on screen. Every value also has a type, such as int for whole numbers, str for text, bool for True or False, and None for a missing value. The type decides what Python will let you do, so 1200 + 45 is maths while '1200' + '45' joins text. Clear names and honest types matter because they stop missing or text values being treated as real amounts in a pipeline.",
+   "idea": "A variable is a clear name attached to a typed value, such as 101, 'completed' or None.",
+   "interviewA": "A variable is a name bound to a value, and the value itself carries a type such as int, str, bool or NoneType. Python is dynamically typed, so the name can be rebound, but operations still check the type of the value at run time. In pipelines, amounts often arrive as text from CSV, so I convert them explicitly and keep genuinely missing amounts, like order 102, as None. That prevents silent errors in sums, sorting and joins.",
+   "interviewQ": "In Python, what is a variable, and why do types matter when data arrives from a file?",
+   "interviewQuestions": [
+    {
+     "answer": "A variable is a name bound to a value, and the value itself carries a type such as int, str, bool or NoneType. Python is dynamically typed, so the name can be rebound, but operations still check the type of the value at run time. In pipelines, amounts often arrive as text from CSV, so I convert them explicitly and keep genuinely missing amounts, like order 102, as None. That prevents silent errors in sums, sorting and joins.",
+     "followUp": "How would you check the type of a value while debugging?",
+     "question": "In Python, what is a variable, and why do types matter when data arrives from a file?"
+    },
+    {
+     "answer": "An int is a whole number such as order_id 101 or amount 1200, while a float holds decimals such as 45.0. A str holds text such as 'completed', and a bool holds True or False, such as is_completed for order 101. None means missing, which fits the amount for pending order 102. Choosing the right type states what the data means and controls which operations are allowed.",
+     "followUp": "When would money need a decimal type rather than a float?",
+     "question": "What is the difference between int, float, str, bool and None, using order data as examples?"
+    },
+    {
+     "answer": "It fails with a TypeError because Python will not add an int and a str or guess which meaning you wanted. If '45' came from a file and should be numeric, convert it explicitly before adding, as in total = 1200 + int('45'). In real pipeline code I would also handle a missing value such as None for order 102 before conversion. That keeps the conversion visible and avoids hiding bad input.",
+     "followUp": "What happens if you try int(None) or int('pending') instead?",
+     "question": "This code fails: total = 1200 + '45'. Why, and how do you fix it safely?"
+    },
+    {
+     "answer": "Dynamic typing means a name such as order_amount can later point to a value of a different type. A hint such as order_amount: float | None documents the intended contract for readers and tools. Python does not enforce that hint at run time, so it will not stop a wrong assignment by itself. Static checkers and careful tests are what turn the hint into real protection.",
+     "followUp": "Where would you still validate types at run time in a pipeline?",
+     "question": "Python is dynamically typed, so what do type hints actually give you?"
+    },
+    {
+     "answer": "I treat the file as untrusted text and apply an explicit schema, converting amounts to a numeric type and empty amounts to None. Rows that fail conversion are quarantined or reported rather than silently becoming zero. Status values are checked against an allowed set such as 'completed' and 'pending'. Checking types at the boundary stops one bad file from corrupting totals, sorting and joins downstream.",
+     "followUp": "How would you report how many rows failed conversion?",
+     "question": "A CSV feed gives amounts as text and some amounts are empty. How do you handle that at scale?"
+    },
+    {
+     "answer": "Store the missing amount as None and test it with is not None before printing or using it in maths. Using is not None is clearer than a truthiness check, because a real amount of 0 would also be falsy. The code is:\norder_id = 102\norder_amount = None\norder_status = 'pending'\nif order_amount is not None:\n    print(order_id, order_amount)\nelse:\n    print(order_id, 'amount missing', order_status)",
+     "followUp": "Why is checking is None safer than checking == None here?",
+     "question": "Write Python that stores order 102 with a missing amount and prints it only if the amount is known."
+    }
+   ],
    "notice": [
-    "Notice order 102 turned away — pending fails the condition.",
-    "SELECT picked the columns; WHERE picked the rows.",
-    "NULL never equals anything — use IS NULL to find it."
+    "Notice order 102 uses None, not zero.",
+    "Notice quotes make 'completed' text, not a name.",
+    "Notice each name points to one value.",
+    "Notice 1200 has no quotes, so numeric."
+   ],
+   "picture": "Think of labelled jars on a shelf, each holding one thing. The label is the name, and what sits inside, number, text or nothing, is the typed value.",
+   "practiceQuestions": [
+    {
+     "hint": "Think about the labelled jar, what is inside it, and what kind of thing that is.",
+     "modelAnswer": "order_id is the name, 101 is the value it points to, and int is the type of that value. The name lets you refer to the value later, while the type tells Python it is a whole number and can be used in maths.",
+     "question": "In your own words, what is the difference between a name, a value and a type in order_id = 101?"
+    },
+    {
+     "hint": "Ask which value the name points to at the moment of printing.",
+     "modelAnswer": "It prints 45, then <class 'int'>. Reassigning order_amount moved the name from 1200 to 45, and 45 is still an int.",
+     "question": "Predict the output: order_amount = 1200, then order_amount = 45, then print(order_amount) and print(type(order_amount))."
+    },
+    {
+     "hint": "Use three clear snake_case names and quotes only around the text.",
+     "modelAnswer": "order_id = 103\norder_amount = 45\norder_status = 'completed'\nprint(order_id, order_amount, order_status)\nThis prints: 103 45 completed",
+     "question": "Write Python for order 103 with amount 45 and status 'completed', then print all three values."
+    },
+    {
+     "hint": "Look closely at the quotes around 45.",
+     "modelAnswer": "The quotes make '45' a str, so adding it to the int 1200 raises a TypeError. Fix it by storing a number, order_amount = 45, or by converting text deliberately with total = 1200 + int(order_amount).",
+     "question": "Spot the bug: order_amount = '45' and then total = 1200 + order_amount. What happens and how do you fix it?"
+    },
+    {
+     "hint": "Ask whether the amount is known to be nothing, or simply not known yet.",
+     "modelAnswer": "order_amount should hold None, because the amount is unknown. Using 0 would claim the amount is known to be zero and would quietly pull down any total or average.",
+     "question": "Order 102 is pending and its amount is missing. Which value should order_amount hold, and why not 0?"
+    },
+    {
+     "hint": "One plus joins text, and the other plus does maths after conversion.",
+     "modelAnswer": "The text version prints 120045, because adding strings joins them. The converted version prints 1245, because int('1200') is the number 1200 and 1200 + 45 is 1245.",
+     "question": "Predict both results: print('1200' + '45') and print(int('1200') + 45)."
+    }
    ],
    "teachBack": [
-    "What does WHERE test, and what happens to rows that fail?",
-    "Why does order 102 not appear in the completed result?",
-    "How do you find rows where amount is missing?"
+    "What does order_id = 101 actually do, in plain words?",
+    "Why is None the right value for order 102, and not 0?",
+    "Why does '1200' + '45' give a different result from 1200 + 45?"
    ],
-   "videoVisual": "Black background. Orders 101, 102, 103 drift towards a glowing gate labelled by the condition. The gate opens for 101 and 103, which settle into a clean table; 102 pauses at the gate, dims, and slides aside while the voice explains it was pending.",
+   "videoVisual": "On a black dark-glass background, three soft glowing cards slide in for orders 101, 102 and 103, each showing a name, an arrow and a value. The arrow for order 101 glows as the voice names the variable, then the quotes around 'completed' brighten to show text. Order 102 shows an empty outlined space pulsing gently for None, while 1200 and 45 glow as numbers and join into a total."
+  },
+  "sql-2": {
+   "code": "SELECT order_id, amount\nFROM orders\nWHERE status = 'completed';\n\n-- order_id | amount\n-- 101      | 1200\n-- 103      | 45\n-- (102 is pending, so it never comes back)",
+   "codeTitle": "where_filter.sql",
    "diagram": {
     "caption": "The condition tests every row; only completed orders pass.",
     "kind": "table",
@@ -2475,253 +2781,183 @@ window.LEARNING_DATA = {
      "101 and 103"
     ],
     "title": "Filter the rows"
-   }
+   },
+   "example": "Run SELECT order_id, amount FROM orders WHERE status = 'completed' and the bouncer checks all three orders: 101 passes with 1200, 103 passes with 45, and 102 is turned away because it is still pending. The result is exactly the clean pair every total wants — and notice the missing amount never even reached the answer.",
+   "exercise": "Write a query returning only pending orders. Then write one returning orders with amount greater than 100. For each, say out loud which of 101, 102, 103 pass before you run it.",
+   "explanation": "WHERE filters rows by a condition that is tested against every row in the table: rows where the condition is true are returned, rows where it is false are left out, and the original table is never changed. It pairs with SELECT, which chooses the columns, so together they answer the two basic questions of SQL — which columns, and which rows. One subtlety matters immediately: a comparison against NULL is never true, not even NULL = NULL, because NULL means unknown rather than a value, so missing data needs IS NULL to be found. Filtering early is also a performance habit, since every row WHERE removes is a row the rest of the query never has to carry.",
+   "idea": "WHERE keeps only the rows that pass your condition — the rest never come back.",
+   "interviewA": "WHERE filters individual rows before any grouping happens; HAVING filters groups after GROUP BY and aggregation. So WHERE status = 'completed' removes pending orders row by row, while HAVING COUNT(*) > 10 keeps only groups with more than ten rows. Using WHERE where possible is also faster, because fewer rows reach the aggregation.",
+   "interviewQ": "What is the difference between WHERE and HAVING?",
+   "notice": [
+    "Notice order 102 turned away — pending fails the condition.",
+    "SELECT picked the columns; WHERE picked the rows.",
+    "NULL never equals anything — use IS NULL to find it."
+   ],
+   "picture": "A bouncer at a door with one instruction: only completed orders get in. Every row is checked against the rule; the ones that pass walk through, the rest turn away. WHERE is that bouncer.",
+   "teachBack": [
+    "What does WHERE test, and what happens to rows that fail?",
+    "Why does order 102 not appear in the completed result?",
+    "How do you find rows where amount is missing?"
+   ],
+   "videoVisual": "Black background. Orders 101, 102, 103 drift towards a glowing gate labelled by the condition. The gate opens for 101 and 103, which settle into a clean table; 102 pauses at the gate, dims, and slides aside while the voice explains it was pending."
   },
   "concepts-1": {
-   "idea": "Data is a recorded fact about something that happened.",
-   "explanation": "Data is a recorded fact about something that happened: when an event occurs, we write down its details as values, and that record is data. One recorded event becomes one row, each kind of fact becomes one column, and many rows sharing the same columns form a table — which is why data can be searched, summed and compared. Real data is rarely perfect, though: values go missing, formats drift, and duplicates creep in, and turning that mess into tables other people can trust is exactly the data engineer's job. Data also comes in shapes, from neat structured tables, to flexible semi-structured JSON, to unstructured photos and free text.",
-   "example": "Someone buys a phone for 1200 and pays: that single moment becomes order 101, amount 1200, status completed — one row. Order 103 is the same shape with amount 45, but order 102 is still pending and its amount is missing, so a sales total that blindly adds the column would silently be wrong. That one empty cell is why pipelines need cleaning and checks.",
-   "picture": "Someone orders a phone. In that one moment, several facts are born: who ordered, what they ordered, how much it cost, when it happened, and whether it was paid. Write those facts down, and you have data. Data is simply life, recorded.",
    "code": "orders = [\n    {\"order_id\": 101, \"amount\": 1200, \"status\": \"completed\"},\n    {\"order_id\": 102, \"amount\": None, \"status\": \"pending\"},\n    {\"order_id\": 103, \"amount\": 45,   \"status\": \"completed\"},\n]\n\nfor order in orders:\n    print(order)",
    "codeTitle": "what_is_data.py",
+   "example": "Someone buys a phone for 1200 and pays: that single moment becomes order 101, amount 1200, status completed — one row. Order 103 is the same shape with amount 45, but order 102 is still pending and its amount is missing, so a sales total that blindly adds the column would silently be wrong. That one empty cell is why pipelines need cleaning and checks.",
    "exercise": "Write down 5 events from your own day (woke up, made coffee, sent a message…). For each, note what happened, when, and one number about it. You just designed a tiny table — that is data engineering in miniature.",
-   "interviewQ": "What is data, and why does it need engineering?",
+   "explanation": "Data is a recorded fact about something that happened: when an event occurs, we write down its details as values, and that record is data. One recorded event becomes one row, each kind of fact becomes one column, and many rows sharing the same columns form a table — which is why data can be searched, summed and compared. Real data is rarely perfect, though: values go missing, formats drift, and duplicates creep in, and turning that mess into tables other people can trust is exactly the data engineer's job. Data also comes in shapes, from neat structured tables, to flexible semi-structured JSON, to unstructured photos and free text.",
+   "idea": "Data is a recorded fact about something that happened.",
    "interviewA": "Data is recorded facts about events. On its own it is messy — missing values, duplicates, mixed formats. Data engineering turns raw records into trusted, organised tables that analysts and products can rely on.",
+   "interviewQ": "What is data, and why does it need engineering?",
    "notice": [
     "Everyday events — a tap, an order, a payment — turn into rows.",
     "Order 101 is complete; order 102 is pending with a missing amount.",
     "The same three orders will follow us through many episodes."
    ],
+   "picture": "Someone orders a phone. In that one moment, several facts are born: who ordered, what they ordered, how much it cost, when it happened, and whether it was paid. Write those facts down, and you have data. Data is simply life, recorded.",
    "teachBack": [
     "In your own words, what is data?",
     "What is the difference between an event and a row?",
     "Why is order 102 a problem, and whose job is it to fix it?"
    ],
-   "videoVisual": "Black background. A soft tap of light becomes order 101, then settles into a glowing row. Orders 102 and 103 join it; the three rows align into a clean dark-glass table. Order 102's empty amount cell pulses gently amber while the voice points it out.",
-   "diagram": {
-    "title": "See it first",
-    "caption": "Data is a recorded fact about something that happened.",
-    "kind": "flow",
-    "nodes": [
-     "Everyday events — a tap, an order, a payment — turn into rows",
-     "Order 101 is complete; order 102 is pending with a missing amoun",
-     "The same three orders will follow us through many episodes"
-    ]
-   }
+   "videoVisual": "Black background. A soft tap of light becomes order 101, then settles into a glowing row. Orders 102 and 103 join it; the three rows align into a clean dark-glass table. Order 102's empty amount cell pulses gently amber while the voice points it out."
   },
   "pyspark-1": {
-   "idea": "Spark splits one big job across many machines, so data too large for one computer still gets processed.",
-   "explanation": "Spark exists for the moment data outgrows one computer: a single machine has limited memory and does one thing at a time, so instead of buying a bigger machine, Spark spreads the work across many. It splits the data into slices called partitions, sends each slice to a worker machine called an executor, and they all process their slice at the same time before the partial answers are combined. You still write ordinary Python through PySpark — you describe what should happen, and Spark decides how to spread it. The cost of this power is coordination: moving data between machines (a shuffle) is slow, so good Spark code moves data as little as possible, and for small data plain Python is simply faster.",
-   "example": "Our three orders — 101 for 1200, 102 pending, 103 for 45 — fit on one laptop without breaking a sweat, so Spark would be pure overhead. But imagine three billion orders: one machine runs out of memory, while a hundred executors each count their own slice of partitions and the driver adds up a hundred small numbers into the final total.",
-   "picture": "Imagine counting every order your company has ever received — not three orders, but three billion. One laptop would take days and run out of memory. Now imagine a hundred laptops, each counting its own slice, then adding the answers together. That is Spark.",
    "code": "from pyspark.sql import SparkSession\n\nspark = SparkSession.builder.appName(\"why-spark\").getOrCreate()\n\norders = spark.read.csv(\"orders.csv\", header=True)\n\nprint(orders.count())   # Spark spreads this counting\n                        # across every executor",
    "codeTitle": "why_spark.py",
+   "example": "Our three orders — 101 for 1200, 102 pending, 103 for 45 — fit on one laptop without breaking a sweat, so Spark would be pure overhead. But imagine three billion orders: one machine runs out of memory, while a hundred executors each count their own slice of partitions and the driver adds up a hundred small numbers into the final total.",
    "exercise": "Check the size of a file on your laptop and your machine's RAM. Then answer: if your orders file were 500 GB, which step breaks first on one machine — storing it, loading it into memory, or counting it? Write one sentence for each.",
-   "interviewQ": "When would you use Spark instead of plain Python or pandas?",
+   "explanation": "Spark exists for the moment data outgrows one computer: a single machine has limited memory and does one thing at a time, so instead of buying a bigger machine, Spark spreads the work across many. It splits the data into slices called partitions, sends each slice to a worker machine called an executor, and they all process their slice at the same time before the partial answers are combined. You still write ordinary Python through PySpark — you describe what should happen, and Spark decides how to spread it. The cost of this power is coordination: moving data between machines (a shuffle) is slow, so good Spark code moves data as little as possible, and for small data plain Python is simply faster.",
+   "idea": "Spark splits one big job across many machines, so data too large for one computer still gets processed.",
    "interviewA": "When the data no longer fits comfortably in one machine's memory, or the processing time on one machine misses the deadline. For small data, pandas is simpler and faster because Spark's coordination overhead is not worth it. The senior answer names the threshold, not just the tool.",
+   "interviewQ": "When would you use Spark instead of plain Python or pandas?",
    "notice": [
     "Three orders fit on one machine; three billion do not.",
     "The data is split into partitions before any work happens.",
     "You write Python once; Spark decides how to spread it."
    ],
+   "picture": "Imagine counting every order your company has ever received — not three orders, but three billion. One laptop would take days and run out of memory. Now imagine a hundred laptops, each counting its own slice, then adding the answers together. That is Spark.",
    "teachBack": [
     "What two limits does one machine hit as data grows?",
     "What is a partition, in one sentence?",
     "Why is Spark the wrong tool for our three orders?"
    ],
-   "videoVisual": "One small glowing machine tries to hold a growing river of order rows and starts to strain. The river splits into calm parallel streams, each flowing into its own machine; the partial counts merge back into one number. Orders 101, 102, 103 ride the first stream.",
-   "diagram": {
-    "title": "See it first",
-    "caption": "Spark splits one big job across many machines, so data too large for one computer still gets processed.",
-    "kind": "flow",
-    "nodes": [
-     "Three orders fit on one machine; three billion do not",
-     "The data is split into partitions before any work happens",
-     "You write Python once; Spark decides how to spread it"
-    ]
-   }
+   "videoVisual": "One small glowing machine tries to hold a growing river of order rows and starts to strain. The river splits into calm parallel streams, each flowing into its own machine; the partial counts merge back into one number. Orders 101, 102, 103 ride the first stream."
   },
   "dsa-1": {
-   "idea": "An algorithm is a precise recipe of steps that turns an input into an output.",
-   "explanation": "An algorithm is a precise recipe that turns an input into an output: it takes something in, follows steps decided completely in advance, and produces a result, with no guessing anywhere. The same problem usually has many possible algorithms, so choosing well is the real skill — a good algorithm is correct for every valid input and stays efficient in time and memory as the input grows, which is what Big O describes. Algorithms work on data structures, the containers that hold the data, so the two are really one subject: containers plus recipes, chosen together.",
-   "example": "To find the largest order amount in [1200, 45, 300], remember the first value, 1200, then compare each next value against it and keep whichever is bigger. Neither 45 nor 300 beats 1200, so the output is 1200 — the same answer on every run, because every step was decided before the recipe started.",
-   "picture": "A cooking recipe says: take these ingredients, do these steps in this order, get this dish. An algorithm is the same idea for a computer — no tasting, no guessing, just steps so clear that a machine can follow them without understanding anything.",
    "code": "amounts = [1200, 45, 300]   # input\n\nlargest = amounts[0]\nfor amount in amounts:\n    if amount > largest:\n        largest = amount\n\nprint(largest)              # output: 1200",
    "codeTitle": "algorithm.py",
+   "example": "To find the largest order amount in [1200, 45, 300], remember the first value, 1200, then compare each next value against it and keep whichever is bigger. Neither 45 nor 300 beats 1200, so the output is 1200 — the same answer on every run, because every step was decided before the recipe started.",
    "exercise": "Write the recipe, in plain words, for finding the smallest amount in [1200, 45, 300] — input, steps, output. Then change one step on purpose and see how the answer breaks. That fragility is why precision matters.",
-   "interviewQ": "What is an algorithm, and how do you judge whether one is good?",
+   "explanation": "An algorithm is a precise recipe that turns an input into an output: it takes something in, follows steps decided completely in advance, and produces a result, with no guessing anywhere. The same problem usually has many possible algorithms, so choosing well is the real skill — a good algorithm is correct for every valid input and stays efficient in time and memory as the input grows, which is what Big O describes. Algorithms work on data structures, the containers that hold the data, so the two are really one subject: containers plus recipes, chosen together.",
+   "idea": "An algorithm is a precise recipe of steps that turns an input into an output.",
    "interviewA": "An algorithm is a finite, precise sequence of steps that transforms an input into an output. A good one is correct for every valid input, and efficient in time and memory as the input grows — which we describe with Big O notation rather than stopwatch timings.",
+   "interviewQ": "What is an algorithm, and how do you judge whether one is good?",
    "notice": [
     "The recipe never guesses: every step is decided in advance.",
     "The 'largest so far' value only changes when a bigger one appears.",
     "Same input, same output, every single run."
    ],
+   "picture": "A cooking recipe says: take these ingredients, do these steps in this order, get this dish. An algorithm is the same idea for a computer — no tasting, no guessing, just steps so clear that a machine can follow them without understanding anything.",
    "teachBack": [
     "What are the three parts of every algorithm?",
     "Walk me through finding the largest amount, step by step.",
     "Two algorithms solve the same problem — what makes one better?"
    ],
-   "videoVisual": "Three glowing amount cards — 1200, 45, 300 — pass one by one under a soft spotlight. A 'largest so far' marker sits on 1200 and never moves; 45 and 300 dim as they are compared and set aside. The final card glows: 1200.",
-   "diagram": {
-    "title": "See it first",
-    "caption": "An algorithm is a precise recipe of steps that turns an input into an output.",
-    "kind": "flow",
-    "nodes": [
-     "The recipe never guesses: every step is decided in advance",
-     "The 'largest so far' value only changes when a bigger one appear",
-     "Same input, same output, every single run"
-    ]
-   }
+   "videoVisual": "Three glowing amount cards — 1200, 45, 300 — pass one by one under a soft spotlight. A 'largest so far' marker sits on 1200 and never moves; 45 and 300 dim as they are compared and set aside. The final card glows: 1200."
   },
   "concepts-2": {
-   "idea": "A table is rows of events sharing the same columns of facts.",
-   "explanation": "A table is a set of rows that all share the same columns: each row is one recorded event, and each column is one kind of fact repeated for every event, like amount or status. That shared shape is what makes data queryable — because every row has an amount column, you can ask for the sum of all amounts in one breath, and reading down a column answers a different question from reading across a row. Columns also carry types, so amount is a number and status is text, and broken type promises are a classic cause of pipeline failures. Almost everything in data engineering is tables going in and tables coming out, even when the storage underneath is files.",
-   "example": "Read across order 101 and you get one order's story: 1200, completed. Read down the amount column instead — 1200, missing, 45 — and you can total the completed sales as 1245, while order 102's empty cell shows the shape holding even when a value is absent.",
-   "picture": "Think of a notebook page ruled into a grid. Each line is one order. Each vertical column answers one question: which order, how much, what status. Read across for one order's story; read down for one fact across all orders.",
    "code": "orders = [\n    # order_id  amount  status      <- columns\n    (101,       1200,   \"completed\"),  # <- row\n    (102,       None,   \"pending\"),    # <- row\n    (103,       45,     \"completed\"),  # <- row\n]\n\namounts = [row[1] for row in orders]\nprint(amounts)   # one column, read downwards",
    "codeTitle": "table_row_column.py",
+   "example": "Read across order 101 and you get one order's story: 1200, completed. Read down the amount column instead — 1200, missing, 45 — and you can total the completed sales as 1245, while order 102's empty cell shows the shape holding even when a value is absent.",
    "exercise": "Draw the orders table on paper. Circle one row, underline one column, and write the question each one answers. Then add a fourth order of your own — what must you fill in to keep the shape?",
-   "interviewQ": "What is the difference between a row and a column, and why does the distinction matter?",
+   "explanation": "A table is a set of rows that all share the same columns: each row is one recorded event, and each column is one kind of fact repeated for every event, like amount or status. That shared shape is what makes data queryable — because every row has an amount column, you can ask for the sum of all amounts in one breath, and reading down a column answers a different question from reading across a row. Columns also carry types, so amount is a number and status is text, and broken type promises are a classic cause of pipeline failures. Almost everything in data engineering is tables going in and tables coming out, even when the storage underneath is files.",
+   "idea": "A table is rows of events sharing the same columns of facts.",
    "interviewA": "A row is one recorded event; a column is one attribute across all events. It matters because storage and query engines are built around it — row stores fetch whole records fast, columnar formats like Parquet read single columns fast. Choosing wrong shows up directly in cost and speed.",
+   "interviewQ": "What is the difference between a row and a column, and why does the distinction matter?",
    "notice": [
     "Order 101 is one row; amount is one column.",
     "Reading down the amount column answers a different question than reading across order 101.",
     "Order 102's empty cell sits in the amount column — the shape holds even when a value is missing."
    ],
+   "picture": "Think of a notebook page ruled into a grid. Each line is one order. Each vertical column answers one question: which order, how much, what status. Read across for one order's story; read down for one fact across all orders.",
    "teachBack": [
     "Point at order 101: which part is the row, which part is a column?",
     "Why does a shared shape make a table queryable?",
     "What is a column type, and what breaks when it is violated?"
    ],
-   "videoVisual": "A dark-glass table assembles cell by cell. One row glows and slides out — order 101's story — then returns. The amount column glows top to bottom, with order 102's empty cell pulsing amber.",
-   "diagram": {
-    "title": "See it first",
-    "caption": "A table is rows of events sharing the same columns of facts.",
-    "kind": "flow",
-    "nodes": [
-     "Order 101 is one row; amount is one column",
-     "Reading down the amount column answers a different question than",
-     "Order 102's empty cell sits in the amount column — the shape hol"
-    ]
-   }
+   "videoVisual": "A dark-glass table assembles cell by cell. One row glows and slides out — order 101's story — then returns. The amount column glows top to bottom, with order 102's empty cell pulsing amber."
   },
   "pyspark-2": {
-   "idea": "The driver plans and coordinates; executors do the actual data work.",
-   "explanation": "In Spark the driver plans and the executors work: the driver is the program you write, which reads your PySpark code, builds an execution plan and schedules tasks, while holding almost no data itself. Executors are worker processes on the cluster machines, each processing its own partitions of the data in parallel — filtering, counting and transforming where the data already sits. Spark is also lazy, so writing a filter only records the plan; nothing runs until an action like count() asks for a result, and only that small result travels back to the driver. If an executor dies, the driver simply reassigns its partitions elsewhere, which is Spark's fault tolerance in one sentence.",
-   "example": "Suppose order 101 sits on one executor and orders 102 and 103 on another, and you ask how many orders are completed. Each executor counts its own slice — one completed on the first, one on the second — and only the tiny answer, 2, returns to the driver; collecting all the rows back instead is the classic beginner accident that crashes the driver at scale.",
-   "picture": "A restaurant kitchen. The head chef reads the orders, plans who cooks what, and plates the final dish — but does not chop every onion. The cooks each handle their station. In Spark, the driver is the head chef; executors are the cooks.",
    "code": "from pyspark.sql import SparkSession\nfrom pyspark.sql.functions import col\n\nspark = SparkSession.builder.appName(\"driver-executors\").getOrCreate()\norders = spark.read.csv(\"orders.csv\", header=True)\n\ncompleted = orders.filter(col(\"status\") == \"completed\")  # plan only\n\nprint(completed.count())  # action: executors now do the work",
    "codeTitle": "driver_executors.py",
+   "example": "Suppose order 101 sits on one executor and orders 102 and 103 on another, and you ask how many orders are completed. Each executor counts its own slice — one completed on the first, one on the second — and only the tiny answer, 2, returns to the driver; collecting all the rows back instead is the classic beginner accident that crashes the driver at scale.",
    "exercise": "In the code above, mark which lines run on the driver and which describe work for executors. Then predict: what happens if you replace count() with collect() on a billion-row table?",
-   "interviewQ": "Explain the driver and executors in Spark. What happens if an executor fails?",
+   "explanation": "In Spark the driver plans and the executors work: the driver is the program you write, which reads your PySpark code, builds an execution plan and schedules tasks, while holding almost no data itself. Executors are worker processes on the cluster machines, each processing its own partitions of the data in parallel — filtering, counting and transforming where the data already sits. Spark is also lazy, so writing a filter only records the plan; nothing runs until an action like count() asks for a result, and only that small result travels back to the driver. If an executor dies, the driver simply reassigns its partitions elsewhere, which is Spark's fault tolerance in one sentence.",
+   "idea": "The driver plans and coordinates; executors do the actual data work.",
    "interviewA": "The driver runs the application, builds the execution plan and schedules tasks; executors run those tasks on data partitions and store cached data. If an executor fails, the driver reschedules its tasks on surviving executors and recomputes lost partitions from lineage, so the job continues.",
+   "interviewQ": "Explain the driver and executors in Spark. What happens if an executor fails?",
    "notice": [
     "The driver coordinates; it does not process every order itself.",
     "Each executor works on its own partition, in parallel.",
     "Only the small final result returns to the driver."
    ],
+   "picture": "A restaurant kitchen. The head chef reads the orders, plans who cooks what, and plates the final dish — but does not chop every onion. The cooks each handle their station. In Spark, the driver is the head chef; executors are the cooks.",
    "teachBack": [
     "What is the driver's job, and what is an executor's job?",
     "Why does filter() not run immediately?",
     "Why can collect() crash a job that count() survives?"
    ],
-   "videoVisual": "One calm driver orb at the top sends three glowing partitions down to executor orbs below. Each executor lights up as it works on its orders; small result sparks travel back up and merge into a single number at the driver.",
-   "diagram": {
-    "title": "See it first",
-    "caption": "The driver plans and coordinates; executors do the actual data work.",
-    "kind": "flow",
-    "nodes": [
-     "The driver coordinates; it does not process every order itself",
-     "Each executor works on its own partition, in parallel",
-     "Only the small final result returns to the driver"
-    ]
-   }
+   "videoVisual": "One calm driver orb at the top sends three glowing partitions down to executor orbs below. Each executor lights up as it works on its orders; small result sparks travel back up and merge into a single number at the driver."
   },
   "concepts-3": {
-   "idea": "CSV, JSON and Parquet can hold the same orders — but they store them very differently.",
-   "explanation": "CSV, JSON and Parquet can hold exactly the same orders, but they store them very differently, and that shape decides speed, size and flexibility. CSV is plain text, one row per line, readable by every tool on Earth, yet it stores no types and reading one column means reading every line. JSON labels every value and allows nesting, which is why APIs speak it, but those repeated labels make it verbose for analytics. Parquet is binary and columnar — all amounts stored together, compressed, with the schema embedded in the file — so a query that needs only the amount column reads only that slice, often ten times less data off disk.",
-   "example": "Save orders 101, 102 and 103 in all three formats and ask for the total amount: the CSV and JSON readers scan every value including statuses they do not need, while the Parquet reader opens only the amounts — 1200 and 45, with 102 missing — and answers from that one column alone.",
-   "picture": "The same shopping list written three ways: a plain notebook page anyone can read, a set of labelled sticky notes, and a compressed filing cabinet only a machine opens. Same facts, different trade-offs.",
    "code": "import pandas as pd\n\norders = pd.DataFrame([\n    {\"order_id\": 101, \"amount\": 1200, \"status\": \"completed\"},\n    {\"order_id\": 102, \"amount\": None, \"status\": \"pending\"},\n    {\"order_id\": 103, \"amount\": 45,   \"status\": \"completed\"},\n])\n\norders.to_csv(\"orders.csv\", index=False)      # plain text\norders.to_json(\"orders.json\", orient=\"records\")  # labelled text\norders.to_parquet(\"orders.parquet\")           # columnar, compressed",
    "codeTitle": "file_formats.py",
+   "example": "Save orders 101, 102 and 103 in all three formats and ask for the total amount: the CSV and JSON readers scan every value including statuses they do not need, while the Parquet reader opens only the amounts — 1200 and 45, with 102 missing — and answers from that one column alone.",
    "exercise": "Save the three orders in all three formats and compare file sizes. Then open the CSV and JSON in a text editor — which one could you fix by hand, and which one would you never touch?",
-   "interviewQ": "CSV vs JSON vs Parquet — when do you use each?",
+   "explanation": "CSV, JSON and Parquet can hold exactly the same orders, but they store them very differently, and that shape decides speed, size and flexibility. CSV is plain text, one row per line, readable by every tool on Earth, yet it stores no types and reading one column means reading every line. JSON labels every value and allows nesting, which is why APIs speak it, but those repeated labels make it verbose for analytics. Parquet is binary and columnar — all amounts stored together, compressed, with the schema embedded in the file — so a query that needs only the amount column reads only that slice, often ten times less data off disk.",
+   "idea": "CSV, JSON and Parquet can hold the same orders — but they store them very differently.",
    "interviewA": "CSV for simple, small, human-exchangeable data; JSON for APIs and nested or evolving structures; Parquet for analytical workloads, because columnar storage with compression and embedded schema means queries read only the columns they need, which cuts scan cost dramatically at scale.",
+   "interviewQ": "CSV vs JSON vs Parquet — when do you use each?",
    "notice": [
     "Same three orders, three file shapes.",
     "In CSV and JSON the labels and commas repeat; Parquet stores each column once, together.",
     "The Parquet file is smaller, and a query opens only the columns it needs."
    ],
+   "picture": "The same shopping list written three ways: a plain notebook page anyone can read, a set of labelled sticky notes, and a compressed filing cabinet only a machine opens. Same facts, different trade-offs.",
    "teachBack": [
     "What does CSV not store that Parquet does?",
     "Why is JSON natural for APIs but wasteful for analytics?",
     "A query needs only the amount column — why is Parquet faster?"
    ],
-   "videoVisual": "The same three order rows fold into three glowing file shapes side by side: a plain text page, labelled nested cards, and a compact columnar block. A query beam touches only the amount column of the Parquet block, which lights up alone while the others scan fully.",
-   "diagram": {
-    "title": "See it first",
-    "caption": "CSV, JSON and Parquet can hold the same orders — but they store them very differently.",
-    "kind": "flow",
-    "nodes": [
-     "Same three orders, three file shapes",
-     "In CSV and JSON the labels and commas repeat; Parquet stores eac",
-     "The Parquet file is smaller, and a query opens only the columns "
-    ]
-   }
+   "videoVisual": "The same three order rows fold into three glowing file shapes side by side: a plain text page, labelled nested cards, and a compact columnar block. A query beam touches only the amount column of the Parquet block, which lights up alone while the others scan fully."
   },
   "concepts-7": {
-   "idea": "ETL moves data from where it is born to where it is useful: extract, transform, load.",
-   "explanation": "ETL is how data travels from where it is born to where it is useful, in three moves: extract reads it from the source exactly as it is, transform cleans and shapes it, and load writes the result somewhere it will be used. Extraction does not judge, transformation does the real work — dropping or flagging incomplete rows, fixing types, computing what is needed — and loading makes a promise that whatever lands in the destination can be trusted. Because cleaning happens before loading, the destination only ever holds clean data, which is the classic ETL choice; the next question is when the opposite order, ELT, wins. Every pipeline you will ever build is this shape with more steps.",
-   "example": "The three orders arrive raw, and order 102 is pending with its amount missing. During transform it is removed, so only orders 101 (1200) and 103 (45) are loaded into the destination table — anyone reading that table can sum the amounts and trust the answer, 1245.",
-   "picture": "A kitchen again, but for data. Ingredients arrive messy from the market — that is extraction. You wash, chop and season — transformation. You plate the dish where guests can eat it — loading. Nobody serves raw market bags at the table.",
    "code": "orders = [                                   # extract\n    {\"order_id\": 101, \"amount\": 1200, \"status\": \"completed\"},\n    {\"order_id\": 102, \"amount\": None, \"status\": \"pending\"},\n    {\"order_id\": 103, \"amount\": 45,   \"status\": \"completed\"},\n]\n\ncompleted = [o for o in orders               # transform\n             if o[\"status\"] == \"completed\"]\n\nfor order in completed:                      # load\n    print(\"loaded:\", order)",
    "codeTitle": "etl.py",
+   "example": "The three orders arrive raw, and order 102 is pending with its amount missing. During transform it is removed, so only orders 101 (1200) and 103 (45) are loaded into the destination table — anyone reading that table can sum the amounts and trust the answer, 1245.",
    "exercise": "Add a fourth order, 104, completed but with amount as the text '300'. Which ETL step should catch that, and what should it do — convert it, drop it, or flag it? Defend your choice in two sentences.",
-   "interviewQ": "Walk me through an ETL pipeline you have built.",
+   "explanation": "ETL is how data travels from where it is born to where it is useful, in three moves: extract reads it from the source exactly as it is, transform cleans and shapes it, and load writes the result somewhere it will be used. Extraction does not judge, transformation does the real work — dropping or flagging incomplete rows, fixing types, computing what is needed — and loading makes a promise that whatever lands in the destination can be trusted. Because cleaning happens before loading, the destination only ever holds clean data, which is the classic ETL choice; the next question is when the opposite order, ELT, wins. Every pipeline you will ever build is this shape with more steps.",
+   "idea": "ETL moves data from where it is born to where it is useful: extract, transform, load.",
    "interviewA": "Name the source and extraction pattern, the transformations that mattered (cleaning, deduplication, type enforcement, business rules), and the load target with its guarantees. Seniors add the operational layer unprompted: scheduling, idempotency, data-quality checks and what happens when a run fails at 2 a.m.",
+   "interviewQ": "Walk me through an ETL pipeline you have built.",
    "notice": [
     "Order 102 was pending, so it got removed during transform.",
     "Extract changes nothing; transform changes everything.",
     "Only orders 101 and 103 reach the destination."
    ],
+   "picture": "A kitchen again, but for data. Ingredients arrive messy from the market — that is extraction. You wash, chop and season — transformation. You plate the dish where guests can eat it — loading. Nobody serves raw market bags at the table.",
    "teachBack": [
     "What happens in each of the three steps?",
     "Why was order 102 removed, and in which step?",
     "What promise does the load step make to whoever reads the destination?"
    ],
-   "videoVisual": "The locked template video: VS Code types the ETL code slowly, the filter line highlights, then the black animation shows orders 101, 102, 103 flowing through three glowing stages; 102 fades out at transform, and 101 and 103 settle into the destination table.",
-   "diagram": {
-    "title": "See it first",
-    "caption": "ETL moves data from where it is born to where it is useful: extract, transform, load.",
-    "kind": "flow",
-    "nodes": [
-     "Order 102 was pending, so it got removed during transform",
-     "Extract changes nothing; transform changes everything",
-     "Only orders 101 and 103 reach the destination"
-    ]
-   }
+   "videoVisual": "The locked template video: VS Code types the ETL code slowly, the filter line highlights, then the black animation shows orders 101, 102, 103 flowing through three glowing stages; 102 fades out at transform, and 101 and 103 settle into the destination table."
   },
   "interview-1": {
-   "idea": "ETL cleans before loading; ELT loads raw first and cleans inside the warehouse.",
-   "explanation": "ETL and ELT use the same three verbs in a different order: ETL extracts, transforms, then loads, so only clean data ever lands in the destination, while ELT extracts, loads the raw data first, and transforms afterwards inside the warehouse or lakehouse, usually with SQL or dbt. ELT became the cloud default because storage got cheap and warehouses got powerful, so keeping the raw copy costs little and buys a lot — you can re-clean differently tomorrow without re-extracting from the source. ETL still wins when sensitive data must be masked before it lands anywhere, or a strict contract must be enforced at the door, so the senior answer is never that one is simply better: it is naming where cleaning should happen, given cost, privacy and how often the rules change.",
-   "example": "Order 102, pending with a missing amount, shows the difference: in ETL it is removed during transform and never reaches the table, while in ELT all three orders land raw first and 102 is filtered out inside the warehouse — same clean result of 101 and 103, but the ELT raw copy means a mistake in the cleaning rule can always be fixed and rerun.",
-   "picture": "Washing vegetables at the market stall before bringing them home — that is ETL. Bringing the whole bag home and washing in your own kitchen — that is ELT. Same vegetables, same washing, different kitchen.",
    "code": "-- ELT: raw orders already loaded, clean inside\nCREATE TABLE clean_orders AS\nSELECT order_id, amount, status\nFROM raw_orders\nWHERE status = 'completed'   -- order 102 drops out here\n  AND amount IS NOT NULL;\n-- result: 101 (1200), 103 (45)",
    "codeTitle": "etl_vs_elt.sql",
-   "exercise": "Take the three orders. Write two sentences: one describing the ETL journey of order 102, one describing its ELT journey. Then decide: if amount contained a customer's email by mistake, which approach would you choose, and why?",
-   "interviewQ": "ETL vs ELT — which do you use, and why?",
-   "interviewA": "In ETL we transform before loading, so only clean data lands; in ELT we load raw first and transform inside the warehouse. Cloud ELT is the default now because storage is cheap, compute is elastic, and keeping raw data makes reprocessing and auditing easy. I still choose ETL-style transform-first when PII must be masked before landing or a strict contract must be enforced at the door.",
-   "notice": [
-    "Notice order 102: removed before loading in ETL, after loading in ELT.",
-    "ELT keeps the raw copy — mistakes stay recoverable.",
-    "Same three verbs. Only the order changes."
-   ],
-   "teachBack": [
-    "In one sentence each: what order do the steps run in ETL and in ELT?",
-    "Why did cheap cloud storage make ELT popular?",
-    "Give one case where you would still clean before loading."
-   ],
-   "videoVisual": "Black background. Orders 101, 102, 103 flow down two calm paths. On the left path 102 fades out before a glowing clean table; on the right all three land in a raw layer first and 102 fades inside. Both paths end with the same table: 101 and 103.",
    "diagram": {
     "caption": "Same orders, same cleaning — only the place where order 102 is removed changes.",
     "kind": "flow",
@@ -2733,29 +2969,29 @@ window.LEARNING_DATA = {
      "Clean inside"
     ],
     "title": "Clean first, or load first?"
-   }
+   },
+   "example": "Order 102, pending with a missing amount, shows the difference: in ETL it is removed during transform and never reaches the table, while in ELT all three orders land raw first and 102 is filtered out inside the warehouse — same clean result of 101 and 103, but the ELT raw copy means a mistake in the cleaning rule can always be fixed and rerun.",
+   "exercise": "Take the three orders. Write two sentences: one describing the ETL journey of order 102, one describing its ELT journey. Then decide: if amount contained a customer's email by mistake, which approach would you choose, and why?",
+   "explanation": "ETL and ELT use the same three verbs in a different order: ETL extracts, transforms, then loads, so only clean data ever lands in the destination, while ELT extracts, loads the raw data first, and transforms afterwards inside the warehouse or lakehouse, usually with SQL or dbt. ELT became the cloud default because storage got cheap and warehouses got powerful, so keeping the raw copy costs little and buys a lot — you can re-clean differently tomorrow without re-extracting from the source. ETL still wins when sensitive data must be masked before it lands anywhere, or a strict contract must be enforced at the door, so the senior answer is never that one is simply better: it is naming where cleaning should happen, given cost, privacy and how often the rules change.",
+   "idea": "ETL cleans before loading; ELT loads raw first and cleans inside the warehouse.",
+   "interviewA": "In ETL we transform before loading, so only clean data lands; in ELT we load raw first and transform inside the warehouse. Cloud ELT is the default now because storage is cheap, compute is elastic, and keeping raw data makes reprocessing and auditing easy. I still choose ETL-style transform-first when PII must be masked before landing or a strict contract must be enforced at the door.",
+   "interviewQ": "ETL vs ELT — which do you use, and why?",
+   "notice": [
+    "Notice order 102: removed before loading in ETL, after loading in ELT.",
+    "ELT keeps the raw copy — mistakes stay recoverable.",
+    "Same three verbs. Only the order changes."
+   ],
+   "picture": "Washing vegetables at the market stall before bringing them home — that is ETL. Bringing the whole bag home and washing in your own kitchen — that is ELT. Same vegetables, same washing, different kitchen.",
+   "teachBack": [
+    "In one sentence each: what order do the steps run in ETL and in ELT?",
+    "Why did cheap cloud storage make ELT popular?",
+    "Give one case where you would still clean before loading."
+   ],
+   "videoVisual": "Black background. Orders 101, 102, 103 flow down two calm paths. On the left path 102 fades out before a glowing clean table; on the right all three land in a raw layer first and 102 fades inside. Both paths end with the same table: 101 and 103."
   },
   "system-design-1": {
-   "idea": "Answer in order: requirements, scale, design, trade-offs — never jump straight to tools.",
-   "explanation": "A calm system design answer always moves in the same order — requirements, scale, design, trade-offs — and never jumps straight to tools. First ask who uses this, how fresh the data must be, and what breaks if it is late, because an hourly sales dashboard and a one-second fraud alert are completely different designs. Then put rough numbers on the scale, since honest arithmetic often shows the simple design is the right one, and only then draw the flow from source to serving, naming each box's job in one sentence. Finally, say what your design gives up and how it fails — what happens when a run dies at 2 a.m., how you notice, and how you rerun safely — because that honesty is the senior signal.",
-   "example": "Design a sales pipeline for one million orders a day and the number sounds huge, until you divide: it is only about 12 orders a second, so an hourly batch that cleans orders like 101 and 103 and drops pending ones like 102 is plenty. The trade-off you state out loud is freshness: the dashboard is up to an hour stale, in exchange for a design that is cheap, simple and easy to rerun.",
-   "picture": "An architect never starts by choosing bricks. First: who lives here, how many rooms, what budget? Then the drawing. Then honest talk about what the drawing gives up. System design interviews reward the same order.",
    "code": "orders_per_day = 1_000_000\n\nper_second = orders_per_day / 86_400\nprint(round(per_second))        # about 12 orders/second\n\n# 12/second is small: an hourly batch is plenty.\n# Design for the real number, not the scary one.",
    "codeTitle": "scale_estimate.py",
-   "exercise": "Design, on paper, a daily sales report from orders 101, 102, 103. Write one line for each step: requirements, scale, design, trade-off. Then change one requirement — 'must be live within 5 seconds' — and note which boxes change.",
-   "interviewQ": "Design a sales pipeline. Where do you start?",
-   "interviewA": "I start with requirements: consumers, freshness, volume, and what correctness means. Then I estimate scale, sketch the flow — ingest to raw storage, transform with quality checks, serve from modelled tables — and walk the trade-offs: batch versus streaming, cost versus freshness, and how failures are detected and safely rerun with idempotent loads.",
-   "notice": [
-    "Notice the questions come before the boxes.",
-    "One million a day is only about 12 a second.",
-    "Every choice gives something up — say what."
-   ],
-   "teachBack": [
-    "What are the four steps of a calm design answer, in order?",
-    "Why estimate scale before choosing tools?",
-    "Name one trade-off in an hourly batch design."
-   ],
-   "videoVisual": "A dark-glass whiteboard. Four glowing steps light up one by one: requirements, scale, design, trade-offs. Under 'scale', a counter spins from 1,000,000 a day down to about 12 a second, and the design boxes that follow stay calm and small.",
    "diagram": {
     "caption": "Four steps, always in this order. Tools come third, not first.",
     "kind": "flow",
@@ -2766,29 +3002,29 @@ window.LEARNING_DATA = {
      "Trade-offs"
     ],
     "title": "The calm answer shape"
-   }
+   },
+   "example": "Design a sales pipeline for one million orders a day and the number sounds huge, until you divide: it is only about 12 orders a second, so an hourly batch that cleans orders like 101 and 103 and drops pending ones like 102 is plenty. The trade-off you state out loud is freshness: the dashboard is up to an hour stale, in exchange for a design that is cheap, simple and easy to rerun.",
+   "exercise": "Design, on paper, a daily sales report from orders 101, 102, 103. Write one line for each step: requirements, scale, design, trade-off. Then change one requirement — 'must be live within 5 seconds' — and note which boxes change.",
+   "explanation": "A calm system design answer always moves in the same order — requirements, scale, design, trade-offs — and never jumps straight to tools. First ask who uses this, how fresh the data must be, and what breaks if it is late, because an hourly sales dashboard and a one-second fraud alert are completely different designs. Then put rough numbers on the scale, since honest arithmetic often shows the simple design is the right one, and only then draw the flow from source to serving, naming each box's job in one sentence. Finally, say what your design gives up and how it fails — what happens when a run dies at 2 a.m., how you notice, and how you rerun safely — because that honesty is the senior signal.",
+   "idea": "Answer in order: requirements, scale, design, trade-offs — never jump straight to tools.",
+   "interviewA": "I start with requirements: consumers, freshness, volume, and what correctness means. Then I estimate scale, sketch the flow — ingest to raw storage, transform with quality checks, serve from modelled tables — and walk the trade-offs: batch versus streaming, cost versus freshness, and how failures are detected and safely rerun with idempotent loads.",
+   "interviewQ": "Design a sales pipeline. Where do you start?",
+   "notice": [
+    "Notice the questions come before the boxes.",
+    "One million a day is only about 12 a second.",
+    "Every choice gives something up — say what."
+   ],
+   "picture": "An architect never starts by choosing bricks. First: who lives here, how many rooms, what budget? Then the drawing. Then honest talk about what the drawing gives up. System design interviews reward the same order.",
+   "teachBack": [
+    "What are the four steps of a calm design answer, in order?",
+    "Why estimate scale before choosing tools?",
+    "Name one trade-off in an hourly batch design."
+   ],
+   "videoVisual": "A dark-glass whiteboard. Four glowing steps light up one by one: requirements, scale, design, trade-offs. Under 'scale', a counter spins from 1,000,000 a day down to about 12 a second, and the design boxes that follow stay calm and small."
   },
   "coding-tasks-1": {
-   "idea": "Cleaning a messy CSV means deciding, rule by rule, what each bad value becomes.",
-   "explanation": "Cleaning a messy CSV means deciding, rule by rule and in advance, what every bad value becomes — fix it, flag it, or drop the row, but never guess silently. Start by looking before touching: print the first rows, count missing values per column, and list the distinct statuses, because the file is hiding problems like missing amounts, mixed date formats and numbers stored as text. Then apply explicit rules for types, missing values and formats, quarantining rejects into a report the business can inspect instead of deleting them quietly. Finish with proof — rows in versus rows out, and key totals before and after — because cleaning without proof is just hoping.",
-   "example": "In our file, order 101's amount arrives as the text '1,200', order 102 has no amount at all and is still pending, and the dates mix 2026-12-01 with 01/12/2026. The rules turn '1,200' into the number 1200, exclude 102 into a counted rejects list rather than vanishing it, and parse both date shapes into one true date — leaving a clean table of 101 and 103, with counts proving nothing else was lost.",
-   "picture": "A market bag tipped onto the counter: good vegetables, one bruised, one mystery item with no label. Cleaning is sorting with rules — keep, trim, or throw — decided before you start cooking, not improvised per item.",
    "code": "import pandas as pd\n\norders = pd.read_csv(\"orders_messy.csv\", dtype=str)\nprint(orders.isna().sum())          # look before touching\n\norders[\"amount\"] = (\n    orders[\"amount\"].str.replace(\",\", \"\", regex=False)\n)\norders[\"amount\"] = pd.to_numeric(orders[\"amount\"], errors=\"coerce\")\n\nclean = orders.dropna(subset=[\"amount\"])   # 102 excluded\nprint(len(orders), \"in ->\", len(clean), \"out\")",
    "codeTitle": "clean_messy_csv.py",
-   "exercise": "Create a tiny CSV with orders 101, 102, 103 plus one duplicate 101 and one amount written as '45.00 EUR'. Write your cleaning rules in plain words first, then code them. Which rows survive, and what does your rejects list say?",
-   "interviewQ": "A CSV arrives messy. Walk me through how you clean it.",
-   "interviewA": "I profile first: schema, missing values, distinct values, duplicates. Then I apply explicit rules — enforce types, standardise formats, handle nulls and duplicates by a stated policy — and quarantine rejects instead of dropping them silently. Finally I reconcile: rows in versus out and key totals, so the cleaning is provable.",
-   "notice": [
-    "Notice '1,200' is text until a rule makes it a number.",
-    "Order 102 is excluded and counted — not silently deleted.",
-    "Counts in versus out prove nothing vanished."
-   ],
-   "teachBack": [
-    "What do you check before changing anything?",
-    "Why flag rejects instead of deleting them quietly?",
-    "How do you prove the clean table lost nothing it should keep?"
-   ],
-   "videoVisual": "A messy glowing CSV grid: '1,200' as text, an empty amount cell for 102, two date shapes. Rule by rule the cells straighten — commas dissolve, dates align, 102 slides into a small rejects tray — leaving a clean dark-glass table with 101 and 103.",
    "diagram": {
     "caption": "Every bad cell gets a rule: fix it, flag it, or drop the row — never guess silently.",
     "kind": "quality",
@@ -2799,29 +3035,29 @@ window.LEARNING_DATA = {
      "Clean table"
     ],
     "title": "Messy in, trusted out"
-   }
+   },
+   "example": "In our file, order 101's amount arrives as the text '1,200', order 102 has no amount at all and is still pending, and the dates mix 2026-12-01 with 01/12/2026. The rules turn '1,200' into the number 1200, exclude 102 into a counted rejects list rather than vanishing it, and parse both date shapes into one true date — leaving a clean table of 101 and 103, with counts proving nothing else was lost.",
+   "exercise": "Create a tiny CSV with orders 101, 102, 103 plus one duplicate 101 and one amount written as '45.00 EUR'. Write your cleaning rules in plain words first, then code them. Which rows survive, and what does your rejects list say?",
+   "explanation": "Cleaning a messy CSV means deciding, rule by rule and in advance, what every bad value becomes — fix it, flag it, or drop the row, but never guess silently. Start by looking before touching: print the first rows, count missing values per column, and list the distinct statuses, because the file is hiding problems like missing amounts, mixed date formats and numbers stored as text. Then apply explicit rules for types, missing values and formats, quarantining rejects into a report the business can inspect instead of deleting them quietly. Finish with proof — rows in versus rows out, and key totals before and after — because cleaning without proof is just hoping.",
+   "idea": "Cleaning a messy CSV means deciding, rule by rule, what each bad value becomes.",
+   "interviewA": "I profile first: schema, missing values, distinct values, duplicates. Then I apply explicit rules — enforce types, standardise formats, handle nulls and duplicates by a stated policy — and quarantine rejects instead of dropping them silently. Finally I reconcile: rows in versus out and key totals, so the cleaning is provable.",
+   "interviewQ": "A CSV arrives messy. Walk me through how you clean it.",
+   "notice": [
+    "Notice '1,200' is text until a rule makes it a number.",
+    "Order 102 is excluded and counted — not silently deleted.",
+    "Counts in versus out prove nothing vanished."
+   ],
+   "picture": "A market bag tipped onto the counter: good vegetables, one bruised, one mystery item with no label. Cleaning is sorting with rules — keep, trim, or throw — decided before you start cooking, not improvised per item.",
+   "teachBack": [
+    "What do you check before changing anything?",
+    "Why flag rejects instead of deleting them quietly?",
+    "How do you prove the clean table lost nothing it should keep?"
+   ],
+   "videoVisual": "A messy glowing CSV grid: '1,200' as text, an empty amount cell for 102, two date shapes. Rule by rule the cells straighten — commas dissolve, dates align, 102 slides into a small rejects tray — leaving a clean dark-glass table with 101 and 103."
   },
   "dsa-2": {
-   "idea": "Big O describes how the work grows when the input grows — not how fast one run is.",
-   "explanation": "Big O describes how the work grows when the input grows, not how fast one particular run happens to be: it ignores constants, small inputs and hardware, and asks a single question — if the input doubles, what happens to the work? The answer is a shape, from O(1) flat and O(log n) gentle, through O(n) straight, to O(n²) steep, and those curves only separate once the input gets large, which is exactly when production and interviews test you. The container you choose can change the curve entirely, and memory counts too, so the complete answer names both time and space and the trade between them.",
-   "example": "Checking order ids [101, 102, 103, 101] for duplicates by comparing every pair is O(n²): double the orders and the pairs quadruple, which quietly kills pipelines at scale. Remembering each id in a hash set instead makes 'have I seen 101 before?' an instant look-up, so one pass catches the repeated 101 — the same problem on a flatter O(n) curve, paid for with a little memory.",
-   "picture": "Two ways to find a name in a phone book: read every page from the start, or open the middle and halve each time. With ten names both feel instant. With ten million, one takes all day and the other takes seconds. Big O names that difference.",
    "code": "order_ids = [101, 102, 103, 101]\n\n# O(n^2): compare every pair\nfor i in range(len(order_ids)):\n    for j in range(i + 1, len(order_ids)):\n        if order_ids[i] == order_ids[j]:\n            print(\"duplicate\", order_ids[i])\n\n# O(n): remember what you have seen\nseen = set()\nfor oid in order_ids:\n    if oid in seen:\n        print(\"duplicate\", oid)\n    seen.add(oid)",
    "codeTitle": "big_o.py",
-   "exercise": "For input sizes 10, 100 and 1000, compute n and n² side by side. At which size does the pair-checking version stop being acceptable on your laptop? Write the sentence you would say in an interview.",
-   "interviewQ": "What is Big O, and why not just time the code?",
-   "interviewA": "Big O describes how time or memory grows as input grows, in the worst case, ignoring constants and hardware. Timing one run tells you about that machine and that input size; Big O tells you whether the solution survives ten times the data, which is what production and interviews actually test.",
-   "notice": [
-    "Notice the curves separate only when the input grows.",
-    "Double the input: O(n) doubles, O(n²) quadruples.",
-    "A hash set flattens the duplicate check to one pass."
-   ],
-   "teachBack": [
-    "If the input doubles, what happens to O(n) and O(n²) work?",
-    "Why does a hash set make duplicate-checking faster?",
-    "What does the hash set cost you in return?"
-   ],
-   "videoVisual": "Black background. Three glowing curves grow from one point as a counter of orders climbs: flat, straight, and steep. The steep O(n²) curve flares amber and exits the frame while the O(n) line stays calm; order 101 appears twice and is caught by a glowing set.",
    "diagram": {
     "caption": "Same machine, bigger input: the curve, not the stopwatch, decides.",
     "kind": "growth",
@@ -2831,7 +3067,218 @@ window.LEARNING_DATA = {
      "Curve decides"
     ],
     "title": "How work grows"
-   }
+   },
+   "example": "Checking order ids [101, 102, 103, 101] for duplicates by comparing every pair is O(n²): double the orders and the pairs quadruple, which quietly kills pipelines at scale. Remembering each id in a hash set instead makes 'have I seen 101 before?' an instant look-up, so one pass catches the repeated 101 — the same problem on a flatter O(n) curve, paid for with a little memory.",
+   "exercise": "For input sizes 10, 100 and 1000, compute n and n² side by side. At which size does the pair-checking version stop being acceptable on your laptop? Write the sentence you would say in an interview.",
+   "explanation": "Big O describes how the work grows when the input grows, not how fast one particular run happens to be: it ignores constants, small inputs and hardware, and asks a single question — if the input doubles, what happens to the work? The answer is a shape, from O(1) flat and O(log n) gentle, through O(n) straight, to O(n²) steep, and those curves only separate once the input gets large, which is exactly when production and interviews test you. The container you choose can change the curve entirely, and memory counts too, so the complete answer names both time and space and the trade between them.",
+   "idea": "Big O describes how the work grows when the input grows — not how fast one run is.",
+   "interviewA": "Big O describes how time or memory grows as input grows, in the worst case, ignoring constants and hardware. Timing one run tells you about that machine and that input size; Big O tells you whether the solution survives ten times the data, which is what production and interviews actually test.",
+   "interviewQ": "What is Big O, and why not just time the code?",
+   "notice": [
+    "Notice the curves separate only when the input grows.",
+    "Double the input: O(n) doubles, O(n²) quadruples.",
+    "A hash set flattens the duplicate check to one pass."
+   ],
+   "picture": "Two ways to find a name in a phone book: read every page from the start, or open the middle and halve each time. With ten names both feel instant. With ten million, one takes all day and the other takes seconds. Big O names that difference.",
+   "teachBack": [
+    "If the input doubles, what happens to O(n) and O(n²) work?",
+    "Why does a hash set make duplicate-checking faster?",
+    "What does the hash set cost you in return?"
+   ],
+   "videoVisual": "Black background. Three glowing curves grow from one point as a counter of orders climbs: flat, straight, and steep. The steep O(n²) curve flares amber and exits the frame while the O(n) line stays calm; order 101 appears twice and is caught by a glowing set."
+  },
+  "system-design-2": {
+   "code": "orders_per_day = 1_000_000\nseconds_per_day = 86_400\nwrites_per_second = orders_per_day / seconds_per_day\npeak_writes = writes_per_second * 5\nreads_per_second = writes_per_second * 10\norder_kb = 1\nstorage_gb_per_year = orders_per_day * order_kb * 365 / 1_000_000\nprint(f\"Average writes: {writes_per_second:.1f}/second\")\nprint(f\"Peak writes: {peak_writes:.0f}/second\")\nprint(f\"Average reads: {reads_per_second:.0f}/second\")\nprint(f\"Storage: {storage_gb_per_year:.0f} GB/year\")",
+   "codeTitle": "scale_estimation.py",
+   "commonMistakes": [
+    {
+     "fix": "Convert it first: about 12 writes a second on average. Then discuss peak, reads, storage, and failure needs before choosing components.",
+     "mistake": "People quote one million orders a day and immediately propose a large distributed system."
+    },
+    {
+     "fix": "Apply and state a peak factor, such as three to five times. For this example, plan around roughly 36 to 60 writes a second at peak.",
+     "mistake": "People design only for the average rate."
+    },
+    {
+     "fix": "Estimate each separately with clear assumptions. Ten reads per order turn about 12 writes a second into about 116 reads a second.",
+     "mistake": "People count writes but forget reads, copies, indexes, backups, and retention."
+    },
+    {
+     "fix": "Use measurable targets such as p95 latency under 200 milliseconds and 99.9 percent availability. Then discuss what those targets cost during failures.",
+     "mistake": "People say the system must be fast and highly available without giving numbers."
+    }
+   ],
+   "deepDive": [
+    {
+     "body": "Functional requirements describe visible actions, such as creating order 101 for 1200, showing order 103 as completed, or keeping order 102 pending while its amount is missing. Non-functional requirements describe how well those actions must work, including speed, availability, durability, security, and cost. A design that stores orders correctly but loses them during a failure has missed a central requirement, even though the screens looked right.\n\nUseful clarifying questions ask who uses the system, which actions matter most, how long data must be kept, and what must never happen. They also ask whether a slightly stale status is acceptable or whether every reader must see the latest update at once. Clear answers stop you building a large distributed system for a problem that one well-run database could handle calmly.",
+     "diagram": {
+      "caption": "Functional actions sit inside limits for speed, safety, and cost.",
+      "kind": "layers",
+      "nodes": [
+       "Create order 101",
+       "Read order 103",
+       "Keep 102 pending",
+       "Fast, safe, available"
+      ],
+      "title": "Actions And Quality Limits"
+     },
+     "heading": "Ask What System Must Do"
+    },
+    {
+     "body": "Scale estimation turns a daily total into a rate that machines must handle. One million orders a day divided by 86,400 seconds is about 11.6 orders a second, so say about 12 a second on camera. That small average is the point, because it tells you this write load alone does not justify exotic infrastructure.\n\nAverages hide busy periods, so apply a peak factor based on the product, perhaps three to five times for a sale or morning rush. Twelve a second then becomes roughly 36 to 60 a second at peak. State the assumption aloud, round generously, and keep the arithmetic simple enough that a viewer can check it without a calculator.",
+     "diagram": {
+      "caption": "A calm average can still hide a busy peak.",
+      "kind": "growth",
+      "nodes": [
+       "12 orders/second",
+       "Morning rush begins",
+       "Peak 60/second",
+       "Design for peak"
+      ],
+      "title": "Average Versus Peak Load"
+     },
+     "heading": "Turn Daily Volume Into Rates"
+    },
+    {
+     "body": "Storage starts with the size of one record and how long you keep it. If an order with its items and indexes takes about one kilobyte, then one million orders create about one gigabyte a day and about 365 gigabytes a year. Three copies for safety raise that to roughly 1.1 terabytes a year, before backups and logs.\n\nBandwidth uses the same record size with the rate. Twelve writes a second at one kilobyte each is only about 12 kilobytes a second coming in, which is tiny. Large files, images, or click events can change that picture quickly, so always name which data is large and which data is merely frequent.",
+     "diagram": {
+      "caption": "One small order becomes hundreds of gigabytes over a year.",
+      "kind": "table",
+      "nodes": [
+       "Order: 1 KB",
+       "1M orders daily",
+       "1 GB daily",
+       "365 GB yearly",
+       "1.1 TB copied"
+      ],
+      "title": "Storage Grows Every Day"
+     },
+     "heading": "Estimate Storage And Bandwidth"
+    },
+    {
+     "body": "Writes are only half the load, because customers, support staff, and downstream jobs may read each order many times. If every order is read ten times, one million writes become ten million reads a day, or about 116 reads a second on average. That ratio matters more than the raw total when you choose indexes, replicas, or a cache.\n\nClicks often reverse the pattern, arriving in huge numbers while each individual click matters less than order 101 or order 103. You might keep every completed order for years, yet sample or summarise clicks after a short period. Separating valuable, durable records from high-volume events prevents one workload from forcing an expensive design on the other.",
+     "diagram": {
+      "caption": "Ten reads per order make reading the larger workload.",
+      "kind": "flow",
+      "nodes": [
+       "12 writes/second",
+       "Ten reads each",
+       "116 reads/second",
+       "Cache hot orders"
+      ],
+      "title": "Reads Outnumber Writes"
+     },
+     "heading": "Separate Reads From Writes"
+    },
+    {
+     "body": "Latency needs a percentile and a target, not a vague promise to be fast. Saying p95 under 200 milliseconds means 95 of 100 requests finish within that time, while the slowest five may take longer. Availability also needs a number, since 99.9 percent allows roughly nine hours of downtime a year, whereas 99.99 percent allows about 53 minutes.\n\nConsistency asks whether readers can tolerate a brief delay before seeing the latest status of pending order 102. Payment and stock decisions usually need fresher, stronger guarantees than a recommendation panel. Each tighter promise costs money, complexity, or availability during failures, so requirements should be strict only where the business truly needs them.",
+     "diagram": {
+      "caption": "Latency, availability, and consistency each need a measurable target.",
+      "kind": "quality",
+      "nodes": [
+       "p95 under 200ms",
+       "99.9% available",
+       "Fresh or stale?",
+       "Choose deliberate trade-off"
+      ],
+      "title": "Promises Need Numbers"
+     },
+     "heading": "Name Latency Availability Consistency"
+    }
+   ],
+   "diagram": {
+    "caption": "Daily totals become small average rates, but peak and read load still shape the design.",
+    "kind": "flow",
+    "nodes": [
+     "1M orders daily",
+     "12 writes/second",
+     "Peak 60/second",
+     "116 reads/second"
+    ],
+    "title": "Daily Totals, Real Rates"
+   },
+   "example": "Suppose completed order 101 for 1200, pending order 102 with its amount missing, and completed order 103 for 45 are three of one million orders created today. Dividing one million by 86,400 seconds gives about 12 new orders a second, and a five-times peak gives about 60 a second. If each order is read ten times, reads rise to about 116 a second, so reading needs more attention than writing.",
+   "exercise": "In ten minutes, estimate a shop receiving 500,000 clicks and 20,000 orders a day, assuming each order is read eight times. Write the average and five-times peak rates, then state one requirement that could change your design.",
+   "explanation": "Requirements and scale estimation mean agreeing what a system must do and how much work it must handle before choosing technology. Functional requirements name actions such as creating and reading orders, while non-functional requirements set limits for speed, availability, durability, and cost. You then turn totals such as one million orders a day into rates, storage, and bandwidth using simple rounded arithmetic. Peak load, read volume, and retention often matter more than the daily headline number. Good estimates prevent both underbuilding a system that fails under pressure and overbuilding one that is costly and hard to run.",
+   "idea": "Agree what to build, then turn daily totals into rates, storage, and limits.",
+   "interviewA": "I would clarify the main actions, retention, latency, availability, and consistency needs before choosing components. One million orders a day is about 12 writes a second on average, or roughly 60 a second with a five-times peak. At one kilobyte an order, storage is about one gigabyte a day before copies, backups, and logs. If each order is read ten times, reads reach about 116 a second, so I would focus on read paths and failure behaviour rather than assuming writes need a huge distributed system.",
+   "interviewQ": "How would you estimate scale for a system handling one million orders a day?",
+   "interviewQuestions": [
+    {
+     "answer": "I would clarify the main actions, retention, latency, availability, and consistency needs before choosing components. One million orders a day is about 12 writes a second on average, or roughly 60 a second with a five-times peak. At one kilobyte an order, storage is about one gigabyte a day before copies, backups, and logs. If each order is read ten times, reads reach about 116 a second, so I would focus on read paths and failure behaviour rather than assuming writes need a huge distributed system.",
+     "followUp": "What would change if most orders arrived within one hour?",
+     "question": "How would you estimate scale for a system handling one million orders a day?"
+    },
+    {
+     "answer": "Functional requirements say what users can do, such as create completed order 101 for 1200 or view pending order 102. Non-functional requirements say how well it must work, including p95 latency, availability, durability, security, and cost. Both matter because a correct order screen is not enough if data is lost or the service fails at peak. I would confirm both before discussing databases or queues.",
+     "followUp": "Which non-functional requirement would you relax first under a tight budget?",
+     "question": "What is the difference between functional and non-functional requirements?"
+    },
+    {
+     "answer": "I would compare average load with minute-by-minute peak load, because a morning surge may be far above 12 a second. I would also measure reads, p95 and p99 latency, database locks, connection pools, and slow queries rather than looking only at writes. A hot customer, retry storm, or scheduled job can create pressure that the daily total hides. The fix might be caching, an index, backpressure, or added capacity, depending on where requests queue.",
+     "followUp": "Which metric would tell you whether the bottleneck is the database or the application?",
+     "question": "A system averages only 12 orders a second, yet customers see timeouts every morning. How would you investigate?"
+    },
+    {
+     "answer": "Clicks would average about 1,157 events a second, far above the roughly 12 order writes a second. At 200 bytes a click, they would add about 20 gigabytes a day before copies and indexes. I would ask how long raw clicks must be kept and whether sampling or summarising them is acceptable. Orders would still need stronger durability and consistency, even though clicks dominate volume.",
+     "followUp": "When would you keep every raw click instead of summarising early?",
+     "question": "How would your estimate change if the same product also received 100 million clicks a day?"
+    },
+    {
+     "answer": "It may be acceptable for a customer timeline if seeing order 102 as pending for a few seconds causes no harm. It is risky for payment, stock reservation, or fraud checks, where stale data can cause duplicate charges or overselling. I would set consistency by use case rather than applying the strongest setting everywhere. That keeps the design simpler where delay is harmless and safer where correctness matters most.",
+     "followUp": "How would you explain that delay to a customer without causing confusion?",
+     "question": "When is eventual consistency acceptable for order status, and when is it risky?"
+    },
+    {
+     "answer": "State the record size and peak factor as inputs so the assumptions stay visible. Divide daily orders by 86,400 for the average rate, then multiply by the peak factor. For one million orders, one kilobyte each, and a peak factor of five, the result is about 12 writes a second, 60 at peak, and 365 gigabytes a year.\n\n```python\ndef estimate(orders_per_day, order_kb=1, peak_factor=5):\n    average = orders_per_day / 86_400\n    peak = average * peak_factor\n    storage_gb = orders_per_day * order_kb * 365 / 1_000_000\n    return average, peak, storage_gb\n```",
+     "followUp": "How would you extend it to include reads and three copies of the data?",
+     "question": "Write a small Python function that estimates average writes, peak writes, and yearly storage for a given number of orders a day."
+    }
+   ],
+   "notice": [
+    "Notice one million becomes about twelve each second.",
+    "Notice peak reaches roughly sixty each second.",
+    "Notice reads exceed writes in this example."
+   ],
+   "picture": "Picture a café planning for 1,000 coffees a day but needing enough staff for the morning rush. The daily total matters less than how many people arrive at once and how long each drink takes.",
+   "practiceQuestions": [
+    {
+     "hint": "Separate what the user does from how well it must work.",
+     "modelAnswer": "A functional requirement is that the user can view order 103 and see amount 45 with completed status. A non-functional requirement is that 95 percent of those views finish within 200 milliseconds and the order remains available after a server failure.",
+     "question": "In your own words, give one functional and one non-functional requirement for viewing completed order 103 for 45."
+    },
+    {
+     "hint": "There are 86,400 seconds in a day, and the second line applies a peak factor.",
+     "modelAnswer": "It prints 10.0 and then 50.0. That means about 10 orders a second on average and about 50 a second at a five-times peak.",
+     "question": "What does this Python print?\n\norders = 864_000\nprint(orders / 86_400)\nprint(orders / 86_400 * 5)"
+    },
+    {
+     "hint": "Convert orders a day to writes a second, then multiply by six.",
+     "modelAnswer": "```python\nwrites_per_second = 2_000_000 / 86_400\nreads_per_second = writes_per_second * 6\nprint(f\"{reads_per_second:.0f}\")  # about 139\n```\nThe average is about 23 writes a second and about 139 reads a second.",
+     "question": "Write Python to estimate average reads a second for 2 million orders a day if each order is read six times."
+    },
+    {
+     "hint": "Ask yourself how many seconds are in an hour and in a day.",
+     "modelAnswer": "Dividing by 3,600 gives about 278 orders an hour, not orders a second. Dividing 1,000,000 by 86,400 seconds in a day gives about 11.6, or roughly 12 writes a second.",
+     "question": "Spot the bug: a candidate calculates 1_000_000 / 3_600 and calls the result writes per second. What is wrong, and what is the correct rate?"
+    },
+    {
+     "hint": "Multiply the average write rate separately by eight and by twenty.",
+     "modelAnswer": "Peak writes are roughly 96 a second, and average reads are roughly 240 a second. Reading and peak capacity need attention through measures such as suitable indexes, caching, or replicas, and peak reads could approach 1,920 a second if the same peak factor applies.",
+     "question": "A sale makes peak traffic eight times the average, while reads are twenty times writes. If average writes are 12 a second, what peak write and average read rates should you discuss, and what design concern follows?"
+    },
+    {
+     "hint": "Each extra nine cuts the allowed downtime by about ten times.",
+     "modelAnswer": "99.9 percent allows more downtime, roughly 8.8 hours a year. 99.99 percent allows only about 53 minutes a year, so it is a much stricter and usually more expensive promise.",
+     "question": "Which allows more downtime in a year, 99.9 percent or 99.99 percent availability, and roughly how much does each allow?"
+    }
+   ],
+   "teachBack": [
+    "Why does one million orders a day mean only about 12 orders a second?",
+    "How do peak traffic and reads change that first estimate?",
+    "Which numbers would you state for latency, availability, storage, and consistency before choosing technology?"
+   ],
+   "videoVisual": "On a black dark-glass surface, a glowing counter showing 1,000,000 orders a day divides by 86,400 and settles into a calm pulse of about 12 order cards a second, including 101, 102, and 103. The pulse brightens and quickens to about 60 a second for peak load, then each card sends out ten softer read ripples while a storage bar grows from 1 GB a day to 365 GB a year. The voice points out that the average is small, but peak load, reads, and retention shape the design. No labels at the top, no dock, and no falling stars."
   }
  },
  "laterAreas": [

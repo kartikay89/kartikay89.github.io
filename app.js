@@ -2,8 +2,8 @@
 /* Kartikay's Learning Dashboard — static GitHub Pages mirror.
    All personal state lives in this browser's localStorage only. */
 const DATA = window.LEARNING_DATA;
+const PUBLIC = window.PUBLIC_MIRROR || { syncedAt:"", studyReminders:[] };
 const LS_KEY = "kartikay-learning-dashboard-v1";
-const THEME_KEY = "kartikay-learning-dashboard-theme";
 const TOTAL = 396;
 
 /* ---------- date helpers (local time; learn 20:00 eve before, video 19:00) ---------- */
@@ -54,6 +54,7 @@ function seedState() {
     unlocked: { "sql-1": "2026-12-13", "concepts-7": "2026-12-12" },
     status: { "concepts-7": "video-created" },
     notes: {}, teachBack: {}, bookmarks: {}, generated: {},
+    practiceAnswers: {}, practice: {},
     history: { "sql-1": { first:"2026-12-13", last:"2026-12-13", count:1 } },
     lastOpened: "sql-1"
   };
@@ -61,7 +62,7 @@ function seedState() {
 let state;
 try { state = JSON.parse(localStorage.getItem(LS_KEY)) || seedState(); }
 catch (e) { state = seedState(); }
-["unlocked","status","notes","teachBack","bookmarks","generated","history"].forEach(k => { if (!state[k]) state[k] = {}; });
+["unlocked","status","notes","teachBack","bookmarks","generated","history","practiceAnswers","practice"].forEach(k => { if (!state[k]) state[k] = {}; });
 function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {} }
 
 /* ---------- derived helpers ---------- */
@@ -176,32 +177,27 @@ function ensureLesson(id) {
   return lessonFor(id);
 }
 
-/* ---------- UI state ---------- */
-const ui = { tab:"roadmap", areaFilter:"all", expanded:"sql", reader:null, query:"",
-             revisitFilter:"all", revisitQuery:"", showAreas:false };
-const TABS = [["roadmap","Roadmap"],["learn","Learn"],["schedule","Schedule"],["lessons","Lessons"],["revisit","Revisit"]];
+/* ---------- UI state & routing ---------- */
+const VIEWS = ["home","roadmap","subjects","practice","channel","reminders"];
+const ui = { view:"home", expanded:"sql", selected:null, query:"",
+             practiceFilter:"all", practiceSelected:null, showSubjects:false, roadmapSubject:"sql",
+             channelQuery:"", reminderQuery:"", reminderFilter:"all" };
 const $ = s => document.querySelector(s);
-
-function renderHeader() {
-  const c = counts();
-  $("#progressMini").innerHTML =
-    `<strong>${c.learned}</strong> learned · <strong>${c.unlocked}</strong>/${TOTAL} unlocked · ${c.locked} locked` +
-    `<div class="progress-bar" role="progressbar" aria-valuenow="${c.learned}" aria-valuemin="0" aria-valuemax="${TOTAL}" aria-label="Lessons learned"><i style="width:${(c.learned/TOTAL*100).toFixed(1)}%"></i></div>`;
-  $("#tabs").innerHTML = TABS.map(([id,label]) =>
-    `<button class="tab" role="tab" id="tab-${id}" aria-selected="${ui.tab===id}" data-tab="${id}">${label}</button>`).join("");
-  document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => go(b.dataset.tab)));
-  const dark = document.documentElement.dataset.theme === "dark";
-  $("#themeToggle").textContent = dark ? "☀ Warm paper" : "☾ Dark glass";
-  $("#themeToggle").setAttribute("aria-label", dark ? "Switch to warm-paper light theme" : "Switch to black dark-glass theme");
-  if (params.get("asOf")) {
-    const n = $("#previewNotice"); n.hidden = false;
-    n.textContent = "Previewing the dashboard as of " + fmtDay(dstr(now())) + " (asOf parameter). Remove it from the URL for today's view.";
-  }
+function viewFromHash() {
+  const h = location.hash.replace("#","").split("/")[0];
+  return VIEWS.includes(h) ? h : "home";
 }
-function go(tab) {
-  ui.tab = tab;
-  TABS.forEach(([id]) => { $("#view-"+id).hidden = id !== tab; });
-  renderHeader(); render();
+ui.view = viewFromHash();
+ui.selected = nextLessonId();
+ui.expanded = topicArea[ui.selected].id;
+
+function go(view) {
+  ui.view = VIEWS.includes(view) ? view : "home";
+  VIEWS.forEach(v => { $("#view-"+v).hidden = v !== ui.view; });
+  document.querySelectorAll("[data-nav]").forEach(b =>
+    b.setAttribute("aria-current", b.dataset.nav === ui.view ? "page" : "false"));
+  try { history.replaceState(null, "", ui.view === "home" ? location.pathname + location.search : "#" + ui.view); } catch (e) {}
+  render();
   window.scrollTo({ top:0 });
 }
 function tagBlock(area) { return `<div class="tag-block" style="--c:${area.color};background:${area.color}" aria-hidden="true"><span>${esc(area.short)}</span></div>`; }
@@ -214,324 +210,363 @@ function datesLine(id) {
   if (sc.special) return `Video created ${fmtShort(sc.video)} · no schedule slot`;
   return `Learn ${fmtShort(sc.learn)} 20:00 · Video ${fmtShort(sc.video)} 19:00`;
 }
+function paras(text) {
+  return String(text || "").split(/\n\s*\n/).filter(Boolean)
+    .map(p => `<p class="body">${esc(p.trim())}</p>`).join("");
+}
+function diagramHtml(diagram, color) {
+  if (!diagram) return "";
+  const nodes = diagram.nodes || [];
+  return `<div class="diagram" style="--c:${color}">
+    ${diagram.title ? `<h4>${esc(diagram.title)}</h4>` : ""}
+    <div class="nodes">${nodes.map((n,i)=>`${i?'<span class="arrow" aria-hidden="true">→</span>':""}<div class="node">${esc(n)}</div>`).join("")}</div>
+    ${diagram.caption ? `<p class="muted small diagram-caption">${esc(diagram.caption)}</p>` : ""}
+  </div>`;
+}
 
-/* ---------- Roadmap ---------- */
+/* ---------- blocks ---------- */
 function blockRange(b) {
   const ids = sequence.filter(id => b.areas.includes(topicArea[id].id));
   return ids.length ? { start: schedule[ids[0]].video, end: schedule[ids[ids.length-1]].video, slots: ids.length } : null;
 }
-function renderRoadmap() {
-  const c = counts(), nid = nextLessonId(), nt = topicById[nid], na = topicArea[nid];
-  const blockCards = DATA.blocks.map(b => {
-    const r = blockRange(b), areas = b.areas.map(id => areaById[id]);
-    const total = areas.reduce((s,a)=>s+a.topics.length,0);
-    const learned = areas.reduce((s,a)=>s+a.topics.filter(t=>["learned","video-created","approved","published"].includes(statusOf(t.id))).length,0);
-    const chips = areas.flatMap(a => a.topics.slice(0,3).map(t=>t.title)).slice(0,6);
-    return `<article class="card block-card" style="--c1:${areas[0].color};--c2:${areas[areas.length-1].color}">
-      <div class="block-meta"><span class="pill">Block ${b.n}</span><span class="pill">${esc(b.priority)}</span>
-      <span class="pill">${total} lessons</span><span class="pill ${learned?"good":""}">${learned}/${total} learned</span></div>
-      <h3>${esc(b.title)}</h3>
-      <p class="muted small">Starts ${fmtShort(r.start)} · ends ${fmtShort(r.end)}${b.n===2?" · next block after SQL + Python":""}</p>
-      <p>${esc(b.goal)}</p>
-      <div>${chips.map(ch=>`<span class="chip">${esc(ch)}</span>`).join("")}<span class="chip">+ ${total-chips.length} more</span></div>
-      <p class="exit small"><strong>Exit check:</strong> ${esc(b.exit)}</p>
-      <div><button class="btn small" data-open-area="${areas[0].id}">Open ${esc(areas[0].short)} lessons</button></div>
-    </article>`;
-  }).join("");
-  $("#view-roadmap").innerHTML = `
-  <div class="card hero">
-    <p class="eyebrow">Two subjects at a time · visual first · from zero, calmly</p>
-    <h2>Your path to senior data engineer</h2>
-    <p class="lede">396 lessons across 21 areas, in 11 blocks. Interview-related learning comes first — SQL and Python, then concepts and PySpark — and only two subjects run at once, so nothing feels random. Learn at 20:00 the evening before each Mon/Wed/Fri video at 19:00. Games come after the data core, as joy and build-once income.</p>
-    <div class="now-next">
-      <div class="card"><p class="eyebrow">Now</p><h3 class="serif" style="font-size:1.4rem;margin:6px 0">Block 1 · SQL + Python</h3>
-        <p class="muted small">44 lessons · 14 Dec 2026 – 2 Apr 2027 · ${c.learned} learned, ${c.unlocked} unlocked of ${TOTAL}</p></div>
-      <div class="card"><p class="eyebrow">Next</p><h3 class="serif" style="font-size:1.4rem;margin:6px 0">Block 2 · Concepts + PySpark</h3>
-        <p class="muted small">64 lessons · starts 5 Apr 2027, when SQL + Python finish</p></div>
-      <div class="card"><p class="eyebrow">Next lesson</p><h3 class="serif" style="font-size:1.4rem;margin:6px 0">${esc(nt.title)}</h3>
-        <p class="muted small">${esc(na.name)} · Episode ${nt.n} · ${datesLine(nid)}</p>
-        <p style="margin-top:10px"><button class="btn primary small" data-open-lesson="${nid}">Open lesson</button></p></div>
-    </div>
-  </div>
-
-  <div class="section-head"><h2>The industry picture</h2>
-    <p>Every tool in this roadmap sits somewhere on one pipeline. Learn the picture once, and each new tool is just a better box on the same line.</p></div>
-  <div class="card">
-    <div class="flow" role="img" aria-label="Pipeline flow: Sources to Ingest to Store to Transform to Serve">
-      ${[["Sources","APIs, databases, files, events"],["Ingest","Batch loads, CDC, Kafka streams"],["Store","Lakehouse tables: Delta, Iceberg"],["Transform","SQL, PySpark, dbt models"],["Serve","Dashboards, features, AI retrieval"]]
-        .map(([h,p],i)=>`${i?'<span class="arrow" aria-hidden="true">→</span>':""}<div class="node"><b>${h}</b><span class="muted small">${p}</span></div>`).join("")}
-    </div>
-    <div class="trust"><strong>The trust layer runs underneath all of it:</strong> data quality checks, contracts, lineage, governance and cost control. That is the senior differentiator — anyone can move data; senior engineers make it trustworthy.</div>
-  </div>
-
-  <div class="section-head"><h2>11 blocks, two subjects at a time</h2>
-    <p>Finish both subjects in a block before the next pair starts. Within the week they alternate, so each subject gets two videos one week and one the next.</p></div>
-  <div class="blocks">${blockCards}</div>
-
-  <div class="section-head"><h2>Latest industry modules</h2>
-    <p>The newest layer of the field, woven into the later blocks so it lands on solid foundations.</p></div>
-  <div class="card"><div>
-    ${[["databricks","Delta & Iceberg lakehouse"],["dbt","dbt contracts & semantic layer"],["kafka","Kafka exactly-once & CDC"],["production","Quality, lineage & observability"],["snowflake","Snowflake cost control"],["ai-data","Embeddings, RAG & MCP for data"],["azure","Azure / Fabric awareness"]]
-      .map(([id,label])=>`<button class="chip" data-open-area="${id}" style="cursor:pointer">${esc(label)}</button>`).join("")}
-  </div><p class="muted small">Planned later, after the 396: ${DATA.laterAreas.map(l=>esc(l.name)).join(" · ")}.</p></div>
-
-  <div class="section-head"><h2>Weekly rhythm</h2></div>
-  <div class="rhythm">
-    ${[["Monday","Video 19:00","Learn Sunday 20:00 — the week starts with a win already banked."],
-       ["Wednesday","Video 19:00","Learn Tuesday 20:00 — subjects alternate, so both stay warm."],
-       ["Friday","Video 19:00","Learn Thursday 20:00 — weekend stays free for rest and family."],
-       ["Holiday pause","25 Dec 2026 – 1 Jan 2027","No learn or video slots. The schedule resumes Mon 4 Jan 2027."]]
-      .map(([d,h,p])=>`<div class="card"><p class="day">${d}</p><p><strong>${h}</strong></p><p class="muted small">${p}</p></div>`).join("")}
-  </div>
-
-  <div class="section-head"><h2>How I will teach you</h2>
-    <p>Visual first, text second. Every lesson opens with a diagram, explains the concept in one crisp paragraph with an easy example, shows the code, and ends with an exercise and teach-back questions. The same three orders follow you through the whole data core:</p></div>
-  <div class="card"><div class="orders">
-    <div class="order"><b>Order 101</b><p class="muted small">amount 1200 · completed<br>The clean, happy row.</p></div>
-    <div class="order dim"><b>Order 102</b><p class="muted small">amount missing · pending<br>The row that tests every rule.</p></div>
-    <div class="order"><b>Order 103</b><p class="muted small">amount 45 · completed<br>Small, ordinary, easy to check by hand.</p></div>
-  </div>
-  <p style="margin-top:16px">Locked lessons unlock automatically at their learn time. Tap a lock early and it unlocks permanently in this browser, generating a starter lesson you can learn from straight away — full lessons written with Jarvis replace starters when they sync. Nothing is published without your approval.</p></div>`;
-  bindCommon($("#view-roadmap"));
+function blockStats(b) {
+  const areas = b.areas.map(id => areaById[id]);
+  const total = areas.reduce((s,a)=>s+a.topics.length,0);
+  const learned = areas.reduce((s,a)=>s+a.topics.filter(t=>
+    ["learned","video-created","approved","published"].includes(statusOf(t.id))).length,0);
+  const unlocked = areas.reduce((s,a)=>s+a.topics.filter(t=>isUnlocked(t.id)).length,0);
+  return { areas, total, learned, unlocked };
+}
+function currentBlock() {
+  const today = dstr(now());
+  for (const b of DATA.blocks) {
+    const r = blockRange(b), st = blockStats(b);
+    if (st.learned < st.total && r && r.end >= today) return b;
+  }
+  return DATA.blocks[DATA.blocks.length-1];
+}
+function blockStatus(b) {
+  const st = blockStats(b), cur = currentBlock();
+  if (st.learned >= st.total) return ["done","Done"];
+  if (b.n === cur.n) return ["current","You are here"];
+  if (b.n === cur.n + 1) return ["next","Next"];
+  return ["future","Ahead"];
 }
 
-/* ---------- Learn ---------- */
-function renderLearn() {
-  const c = counts(), nid = nextLessonId(), nt = topicById[nid], na = topicArea[nid];
-  const lesson = lessonFor(nid);
-  $("#view-learn").innerHTML = `
-  <div class="card hero" style="position:relative;overflow:hidden">
-    ${tagBlock(na)}
-    <p class="eyebrow">Next lesson · ${esc(na.name)} · Episode ${nt.n} · ${stageOf(nt)}</p>
-    <h2 style="max-width:20ch">${esc(nt.title)}</h2>
-    <p class="lede">${lesson && isUnlocked(nid) ? esc(lesson.idea) : "Learn it the evening before the video — visual first, one crisp idea, tiny exercise."}</p>
-    <p class="muted" style="margin-top:10px">${datesLine(nid)} · ${statusPill(nid)}</p>
-    <p style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">
-      <button class="btn primary" ${isUnlocked(nid)?`data-open-lesson="${nid}"`:`data-unlock="${nid}"`}>${isUnlocked(nid) ? "Open lesson" : "🔓 Unlock & open"}</button>
-      <button class="btn" data-goto="schedule">See schedule</button>
-      <button class="btn" data-goto="lessons">Browse all lessons</button></p>
-  </div>
-  <div class="section-head"><h2>Progress</h2></div>
-  <div class="counters">
-    ${[[c.learned,"learned"],[c.videos,"video created"],[c.ready,"full lessons ready"],[c.unlocked+" / "+TOTAL,"unlocked"],[c.locked,"still locked"],[c.generated,"starter lessons generated"]]
-      .map(([n,l])=>`<div class="card counter"><div class="num">${n}</div><p class="muted">${l} <span class="small">of ${TOTAL}</span></p></div>`).join("")}
-  </div>
-  <div class="section-head"><h2>Lesson archive</h2>
-    <p>${c.ready} full lessons are written and stored in this site. ${c.generated} starter lesson${c.generated===1?"":"s"} generated locally in this browser. ${c.notes} lesson${c.notes===1?"":"s"} with your notes, ${c.bookmarks} bookmarked. Nothing you write here leaves this browser — export a backup from Revisit.</p></div>
-  <div class="section-head"><h2>Coming up</h2></div>
-  <div class="row-list">${upcoming(5).map(id => rowItem(id)).join("")}</div>
-  <div class="section-head"><h2>How a lesson travels</h2>
-    <p>The same status everywhere — this dashboard, your study lists and the channel plan.</p>
-    <div class="status-flow">${["Planned","Lesson ready","Learned","Video created","Approved","Published"]
-      .map((s,i)=>`${i?'<span class="arrow" aria-hidden="true">→</span>':""}<span class="pill">${s}</span>`).join("")}</div>
-    <p class="muted small" style="margin-top:10px">Learn the evening before, create the video the next day, publish only after you approve the exact video. On this static site, status is tracked locally in your browser.</p></div>`;
-  bindCommon($("#view-learn"));
-}
-function rowItem(id) {
-  const t = topicById[id], a = topicArea[id], sc = schedule[id];
+/* ---------- Home (landing) ---------- */
+function lessonRow(id) {
+  const t = topicById[id], a = topicArea[id];
   return `<div class="row-item" style="border-left:6px solid ${a.color}">
-    <div class="grow"><strong class="serif" style="font-size:1.08rem">${esc(t.title)}</strong>
-      <p class="muted small">${esc(a.short)} · Episode ${t.n} · ${stageOf(t)}</p>
-      <p class="small">Learn ${sc.learn?fmtDay(sc.learn)+" 20:00":"—"} &nbsp;·&nbsp; Create video ${fmtDay(sc.video)} 19:00</p></div>
+    <div class="grow"><strong class="serif row-title">${esc(t.title)}</strong>
+      <p class="muted small">${esc(a.short)} · Chapter ${t.n} · ${datesLine(id)}</p></div>
     ${statusPill(id)}
-    <button class="btn small" ${isUnlocked(id)?`data-open-lesson="${id}"`:`data-unlock="${id}"`}>${isUnlocked(id)?"Open":"🔓 Unlock"}</button>
+    <button class="btn small" ${isUnlocked(id)?`data-open-lesson="${id}"`:`data-unlock="${id}"`}>${isUnlocked(id)?"Open":"Unlock"}</button>
   </div>`;
 }
+function renderHome() {
+  const c = counts(), nid = nextLessonId(), nt = topicById[nid], na = topicArea[nid];
+  const cur = currentBlock(), cs = blockStats(cur), cr = blockRange(cur);
+  const lesson = lessonFor(nid);
+  $("#view-home").innerHTML = `
+  <div class="hero">
+    <p class="eyebrow">Visual first · two subjects at a time · calm and steady</p>
+    <h1>Learn data engineering,<br>one clear picture at a time.</h1>
+    <p class="lede">396 chapters across 21 subjects, in 11 blocks — interview skills first, then the modern stack, production craft, AI-era data, and finally games.</p>
+  </div>
 
-/* ---------- Schedule ---------- */
-function renderSchedule() {
-  const ids = upcoming(12);
-  const spansPause = ids.some(id => schedule[id].video <= "2026-12-23") && ids.some(id => schedule[id].video >= "2027-01-04");
-  const rows = [];
-  ids.forEach(id => {
-    if (spansPause && schedule[id].video === "2027-01-04")
-      rows.push(`<div class="row-item" style="border-style:dashed"><div class="grow"><strong class="serif">Holiday pause</strong>
-        <p class="muted small">25 Dec 2026 – 1 Jan 2027 · no learn or video slots · resumes Mon 4 Jan 2027</p></div><span class="pill">Pause</span></div>`);
-    rows.push(rowItem(id));
-  });
-  $("#view-schedule").innerHTML = `
-  <div class="section-head" style="margin-top:0"><h2>Next 12 videos</h2>
-    <p>Three videos a week — Monday, Wednesday, Friday at 19:00 — alternating the two current subjects. Learn each lesson at 20:00 the evening before. Holiday pause 25 Dec 2026 – 1 Jan 2027.</p></div>
-  <div class="row-list">${rows.join("") || '<div class="card empty">No upcoming videos in the schedule.</div>'}</div>
-  <p class="muted small" style="margin-top:16px">Block 1 (SQL + Python, 44 lessons) runs 14 Dec 2026 – 2 Apr 2027. Block 2 (Concepts + PySpark) starts 5 Apr 2027. ETL in Python (Concepts Ep 7) was created on 12 Dec 2026 and takes no schedule slot.</p>`;
-  bindCommon($("#view-schedule"));
+  <div class="home-now">
+    <article class="card now-card">
+      <p class="eyebrow">You are here</p>
+      <h2>Block ${cur.n} · ${esc(cur.title)}</h2>
+      <p class="muted">${cs.total} chapters · ${fmtShort(cr.start)} – ${fmtShort(cr.end)}</p>
+      <div class="progress-bar wide" role="progressbar" aria-valuenow="${cs.learned}" aria-valuemin="0" aria-valuemax="${cs.total}" aria-label="Current block progress"><i style="width:${(cs.learned/cs.total*100).toFixed(1)}%"></i></div>
+      <p class="small muted">${c.learned} learned · ${c.unlocked} unlocked · ${c.locked} still locked · ${c.ready} full lessons ready</p>
+    </article>
+    <article class="card now-card next-card" style="--c:${na.color}">
+      <p class="eyebrow">Next lesson</p>
+      <h2>${esc(nt.title)}</h2>
+      <p class="muted">${esc(na.name)} · Chapter ${nt.n} · ${datesLine(nid)}</p>
+      ${lesson && isUnlocked(nid) ? `<p class="next-idea">${esc(lesson.idea)}</p>` : ""}
+      <p><button class="btn primary" ${isUnlocked(nid)?`data-open-lesson="${nid}"`:`data-unlock="${nid}"`}>${isUnlocked(nid)?"Continue learning":"Unlock & start"}</button></p>
+    </article>
+  </div>
+
+  <div class="entry-cards">
+    <button class="card entry-card" data-goto="roadmap">
+      <span class="entry-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 7.5V12m0 0-7 4.5M12 12l7 4.5"/></svg></span>
+      <strong>Roadmap</strong><span>One tree per subject — where you are in it, and where it leads.</span>
+    </button>
+    <button class="card entry-card" data-goto="subjects">
+      <span class="entry-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19a2 2 0 0 1 2-2h13"/></svg></span>
+      <strong>Subjects</strong><span>21 subjects, chapter by chapter, explained visually.</span>
+    </button>
+    <button class="card entry-card" data-goto="practice">
+      <span class="entry-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m8 8-4 4 4 4m8-8 4 4-4 4"/></svg></span>
+      <strong>Coding Practice</strong><span>Type your answers, use hints, mark tasks done.</span>
+    </button>
+  </div>
+
+  ${mirrorCardsHtml()}
+
+  <div class="section-head"><h2>Coming up</h2>
+    <p>Learn at 20:00 the evening before each Mon/Wed/Fri video at 19:00. Holiday pause 25 Dec 2026 – 1 Jan 2027.</p></div>
+  <div class="row-list">${upcoming(3).map(lessonRow).join("")}</div>`;
+  bindCommon($("#view-home"));
 }
 
-/* ---------- Lessons (two-pane) ---------- */
+/* ---------- Roadmap (tree per subject) ---------- */
+function chapterState(t, currentId) {
+  const s = statusOf(t.id);
+  if (["learned","video-created","approved","published"].includes(s)) return ["done","Completed"];
+  if (t.id === currentId) return ["current","You are here"];
+  if (isUnlocked(t.id)) return ["unlocked","Unlocked"];
+  return ["locked","Locked ahead"];
+}
+function renderRoadmap() {
+  const cur = currentBlock();
+  if (!areaById[ui.roadmapSubject]) ui.roadmapSubject = cur.areas[0];
+  const area = areaById[ui.roadmapSubject];
+  const block = DATA.blocks[area.block-1];
+  const st = areaStats(area);
+  const currentTopic = area.topics.find(t =>
+    !["learned","video-created","approved","published"].includes(statusOf(t.id)));
+  const inCurrentBlock = cur.areas.includes(area.id);
+
+  const blockContext = DATA.blocks.map(b => {
+    const [cls] = blockStatus(b);
+    return `<button class="block-chip ${cls} ${b.n===area.block?"selected":""}" data-roadmap-block="${b.n}"
+      aria-label="Block ${b.n}: ${esc(b.title)}${cls==="current"?" — current pair":""}">
+      <span class="block-chip-n">${b.n}</span><span>${esc(b.title)}</span>
+      ${cls==="current"?'<span class="block-chip-here">now</span>':""}</button>`;
+  }).join("");
+
+  const selector = DATA.blocks.map(b => `
+    <div class="selector-pair ${b.n===cur.n?"current-pair":""}">
+      <span class="selector-block">Block ${b.n}${b.n===cur.n?" · now":b.n===cur.n+1?" · next":""}</span>
+      ${b.areas.map(id => { const a = areaById[id]; return `
+        <button class="subject-select ${a.id===area.id?"selected":""}" style="--c:${a.color}"
+          data-roadmap-subject="${a.id}" aria-pressed="${a.id===area.id}">
+          <i style="background:${a.color}"></i>${esc(a.short)}<span>${a.topics.length} chapters</span>
+        </button>`; }).join("")}
+    </div>`).join("");
+
+  const nodes = area.topics.map((t, i) => {
+    const [cls,label] = chapterState(t, currentTopic && currentTopic.id);
+    const badge = cls === "current" && !inCurrentBlock ? "Starts here" : label;
+    const icon = cls === "done" ? "✓" : t.n;
+    return `<div class="tree-row chapter-row ${i%2===0?"left":"right"} ${cls}">
+      <div class="tree-node" aria-hidden="true"><span>${icon}</span></div>
+      <button class="card tree-card chapter-card" style="--c:${area.color}" data-roadmap-chapter="${t.id}"
+        aria-label="Chapter ${t.n}: ${esc(t.title)} — ${badge}. Open in Subjects">
+        <span class="block-meta"><span class="pill ${cls==="current"?"here":cls==="done"?"good":""}">${badge}</span>
+          <span class="pill">Chapter ${t.n}</span><span class="pill">${stageOf(t)}</span>
+          ${hasFullLesson(t.id)?'<span class="pill good">Full lesson</span>':""}</span>
+        <strong class="chapter-title">${esc(t.title)}</strong>
+        <span class="muted small">${datesLine(t.id)} ${lockSvg(isUnlocked(t.id))}</span>
+      </button>
+    </div>`;
+  }).join("");
+
+  $("#view-roadmap").innerHTML = `
+  <div class="page-head">
+    <p class="eyebrow">Roadmap</p>
+    <h1>One tree per subject</h1>
+    <p class="lede">Two subjects grow at a time. You are on <strong>Block ${cur.n} · ${esc(cur.title)}</strong> —
+      pick a subject and follow its chapters from root to crown.</p>
+  </div>
+
+  <div class="block-context" aria-label="Two-subject block order">${blockContext}</div>
+
+  <div class="card subject-selector">
+    <p class="eyebrow">Choose a subject</p>
+    <div class="selector-grid">${selector}</div>
+    <p class="muted small">Later, after the 396: ${DATA.laterAreas.map(l=>esc(l.name)).join(" · ")}.</p>
+  </div>
+
+  <div class="subject-tree-head" style="--c:${area.color}">
+    <span class="swatch big" style="background:${area.color}"></span>
+    <div>
+      <h2>${esc(area.name)}</h2>
+      <p class="muted">${esc(area.description)} Block ${area.block} · ${esc(block.title)} ·
+        ${st.learned}/${st.total} learned · ${st.locked} locked</p>
+      <div class="progress-bar wide" role="progressbar" aria-valuenow="${st.learned}" aria-valuemin="0"
+        aria-valuemax="${st.total}" aria-label="${esc(area.short)} progress">
+        <i style="width:${(st.learned/st.total*100).toFixed(1)}%"></i></div>
+    </div>
+  </div>
+
+  <div class="tree subject-tree" style="--c:${area.color}">
+    <div class="tree-start"><p><strong>Start</strong> · ${esc(area.short)} foundations</p></div>
+    ${nodes}
+    <div class="tree-destination subject-destination">
+      <p class="eyebrow">${esc(area.short)} destination</p>
+      <h2>${esc(block.goal)}</h2>
+      <p><strong>Exit check:</strong> ${esc(block.exit)}</p>
+      <p class="muted small">Then the next pair grows: ${area.block < DATA.blocks.length
+        ? esc(DATA.blocks[area.block].title) : "the later areas, then your own games"}.</p>
+    </div>
+  </div>
+
+  <div class="card rhythm-note">
+    <strong>Weekly rhythm:</strong> learn Mon/Wed/Fri videos the evening before at 20:00, create at 19:00.
+    Holiday pause 25 Dec 2026 – 1 Jan 2027. Tap any chapter node to open it in Subjects.
+  </div>`;
+  bindCommon($("#view-roadmap"));
+  document.querySelectorAll("[data-roadmap-subject]").forEach(b=>b.addEventListener("click",()=>{
+    ui.roadmapSubject = b.dataset.roadmapSubject; renderRoadmap();
+    $(".subject-tree-head")?.scrollIntoView({behavior:"smooth"});
+  }));
+  document.querySelectorAll("[data-roadmap-block]").forEach(b=>b.addEventListener("click",()=>{
+    ui.roadmapSubject = DATA.blocks[Number(b.dataset.roadmapBlock)-1].areas[0];
+    renderRoadmap();
+    $(".subject-tree-head")?.scrollIntoView({behavior:"smooth"});
+  }));
+  document.querySelectorAll("[data-roadmap-chapter]").forEach(b=>b.addEventListener("click",()=>{
+    openTopic(b.dataset.roadmapChapter);
+  }));
+}
+
+/* ---------- Subjects ---------- */
 function areaStats(a) {
   const learned = a.topics.filter(t=>["learned","video-created","approved","published"].includes(statusOf(t.id))).length;
   const locked = a.topics.filter(t=>!isUnlocked(t.id)).length;
   return { learned, locked, total:a.topics.length };
 }
-function topicCaption(t) {
+function chapterCaption(t) {
   const sc = schedule[t.id];
-  if (!isUnlocked(t.id))
-    return `Locked · learn ${fmtShort(sc.learn)} · tap the lock to generate`;
+  if (!isUnlocked(t.id)) return `Locked · learn ${fmtShort(sc.learn)}`;
   return `${STATUS_LABEL[statusOf(t.id)]} · video ${fmtShort(sc.video)}`;
 }
-function renderLessons() {
+function renderSubjects() {
   const q = ui.query.trim().toLowerCase();
-  const match = t => !q || t.title.toLowerCase().includes(q) || topicArea[t.id].name.toLowerCase().includes(q) ||
-    (lessonFor(t.id) && JSON.stringify(lessonFor(t.id)).toLowerCase().includes(q));
-  const leftAreas = DATA.areas.map(a => {
-    const st = areaStats(a), expanded = ui.expanded === a.id;
-    const topics = expanded ? `<ul class="topic-list">${a.topics.filter(match).map(t => `
-      <li><button class="topic-row ${ui.reader===t.id?"current":""}" style="--c:${a.color}" data-topic="${t.id}"
-        aria-label="${esc(t.title)} — ${isUnlocked(t.id)?"unlocked":"locked"}">
-        <span class="num">${t.n}</span>${lockSvg(isUnlocked(t.id))}
-        <span class="grow"><span class="t">${esc(t.title)}</span><span class="cap">${esc(topicCaption(t))}</span></span>
-      </button></li>`).join("")}</ul>` : "";
-    return `<div>
-      <button class="area-btn ${ui.areaFilter===a.id?"selected":""}" data-area="${a.id}" aria-expanded="${expanded}">
+  const match = t => !q || t.title.toLowerCase().includes(q) ||
+    topicArea[t.id].name.toLowerCase().includes(q) || topicArea[t.id].short.toLowerCase().includes(q);
+  const left = DATA.areas.map(a => {
+    const st = areaStats(a);
+    const topics = a.topics.filter(match);
+    const expanded = q ? topics.length > 0 : ui.expanded === a.id;
+    if (q && !topics.length) return "";
+    return `<div class="subject-group">
+      <button class="area-btn ${expanded?"selected":""}" data-area="${a.id}" aria-expanded="${expanded}">
         <span class="swatch" style="background:${a.color}"></span>
         <span class="grow"><span class="name">${esc(a.short)}</span>
         <span class="meta">Block ${a.block} · ${st.learned}/${st.total} learned · ${st.locked} locked</span></span>
         <span class="chev" aria-hidden="true">›</span>
-      </button>${topics}</div>`;
-  }).join("");
-
-  let right;
-  if (ui.reader) right = renderReader(ui.reader);
-  else {
-    let topics = DATA.areas.flatMap(a=>a.topics);
-    if (ui.areaFilter !== "all") topics = areaById[ui.areaFilter].topics;
-    topics = topics.filter(match);
-    // schedule order for All, teaching order within an area
-    if (ui.areaFilter === "all" && !q) topics = [...topics].sort((x,y)=>schedule[x.id].seq-schedule[y.id].seq);
-    const cards = topics.map(t => lessonCard(t)).join("");
-    const later = (ui.areaFilter==="all" && !q) ? `
-      <div class="section-head"><h2>Later areas</h2><p>Planned after the 396 — not counted in the total.</p></div>
-      <div class="cards">${DATA.laterAreas.map(l=>`<article class="card lesson-card later-card">
-        <div class="tag-block" style="background:#78716c"><span>Later</span></div>
-        <p class="meta"><span class="pill">Planned</span></p><h3>${esc(l.name)}</h3>
-        <p class="idea">${esc(l.note)}</p><div class="foot">${lockSvg(false)}<span class="muted small">Locked — joins the roadmap after Blender</span></div>
-      </article>`).join("")}</div>` : "";
-    right = `<div class="cards">${cards || '<div class="card empty">No lessons match your search.</div>'}</div>${later}`;
-  }
-
-  $("#view-lessons").innerHTML = `
-  <div class="lessons-head">
-    <p class="eyebrow">396 lessons · 21 areas · 11 blocks</p>
-    <h2>Areas on the left, lessons on the right</h2>
-    <p class="muted" style="margin-top:6px">Expand an area to see its sub-topics in teaching order. Future lessons show a lock — tap it to unlock early and generate a starter lesson, or wait and it unlocks itself at learn time.</p>
-  </div>
-  <button class="btn mobile-areas-btn" id="areasToggle" aria-expanded="${ui.showAreas}">${ui.showAreas?"Hide areas":"Show areas & topics"}</button>
-  <div class="lessons-layout">
-    <aside class="areas-pane ${ui.showAreas?"show":""}" aria-label="Areas and topics">
-      <button class="area-btn ${ui.areaFilter==="all"?"selected":""}" data-area="all" aria-expanded="${ui.areaFilter==="all"}">
-        <span class="swatch" style="background:linear-gradient(135deg,#2563eb,#eab308)"></span>
-        <span class="grow"><span class="name">All lessons</span><span class="meta">${TOTAL} lessons · ${counts().locked} locked</span></span>
       </button>
-      ${leftAreas}
+      ${expanded ? `<ul class="topic-list">${topics.map(t=>`
+        <li><button class="topic-row ${ui.selected===t.id?"current":""}" style="--c:${a.color}" data-topic="${t.id}"
+          aria-label="${esc(t.title)} — ${isUnlocked(t.id)?"unlocked":"locked"}">
+          <span class="num">${t.n}</span>${lockSvg(isUnlocked(t.id))}
+          <span class="grow"><span class="t">${esc(t.title)}</span><span class="cap">${esc(chapterCaption(t))}</span></span>
+        </button></li>`).join("")}</ul>` : ""}
+    </div>`;
+  }).join("");
+  $("#view-subjects").innerHTML = `
+  <div class="page-head compact">
+    <p class="eyebrow">Subjects</p>
+    <h1>Subjects & chapters</h1>
+    <p class="lede">Pick a subject on the left, read the chapter on the right. Locked chapters unlock at learn time — or unlock one early and a starter lesson is generated in this browser.</p>
+  </div>
+  <button class="btn mobile-areas-btn" id="subjectsToggle" aria-expanded="${ui.showSubjects}">${ui.showSubjects?"Hide subjects":"Show subjects & chapters"}</button>
+  <div class="subjects-layout">
+    <aside class="subjects-pane ${ui.showSubjects?"show":""}" aria-label="Subjects and chapters">
+      <label class="sr-only" for="subjectSearch">Search subjects and chapters</label>
+      <input class="text-input" id="subjectSearch" type="search" placeholder="Search 396 chapters…" value="${esc(ui.query)}" autocomplete="off">
+      <div class="subjects-list">${left || '<p class="empty">No chapters match your search.</p>'}</div>
     </aside>
-    <div style="min-width:0">${right}</div>
+    <div class="reader-wrap">${renderReader(ui.selected)}</div>
   </div>`;
-  bindCommon($("#view-lessons"));
-  const at = $("#areasToggle");
-  if (at) at.addEventListener("click", () => { ui.showAreas = !ui.showAreas; renderLessons(); });
+  bindCommon($("#view-subjects"));
+  const toggle = $("#subjectsToggle");
+  if (toggle) toggle.addEventListener("click", () => { ui.showSubjects = !ui.showSubjects; renderSubjects(); });
+  const search = $("#subjectSearch");
+  search.addEventListener("input", () => {
+    ui.query = search.value;
+    const pos = search.selectionStart;
+    renderSubjects();
+    const s2 = $("#subjectSearch"); s2.focus(); try { s2.setSelectionRange(pos,pos); } catch(e) {}
+  });
   document.querySelectorAll("[data-area]").forEach(b => b.addEventListener("click", () => {
     const id = b.dataset.area;
-    ui.reader = null;
-    if (id === "all") { ui.areaFilter = "all"; }
-    else { const was = ui.expanded === id && ui.areaFilter === id; ui.areaFilter = id; ui.expanded = was ? null : id; }
-    renderLessons();
+    ui.expanded = ui.expanded === id ? null : id;
+    renderSubjects();
   }));
   document.querySelectorAll("[data-topic]").forEach(b => b.addEventListener("click", () => openTopic(b.dataset.topic)));
-}
-function lessonCard(t) {
-  const a = topicArea[t.id], sc = schedule[t.id], unlocked = isUnlocked(t.id), lesson = lessonFor(t.id);
-  const idea = unlocked && lesson ? `<p class="idea">${esc(lesson.idea)}</p>`
-    : !unlocked && hasFullLesson(t.id) ? `<p class="idea">Full lesson written and ready — it unlocks at learn time, or tap the lock to open it now.</p>`
-    : !unlocked ? `<p class="idea">Catalogue entry — the full lesson is written closer to its date. Tap the lock to generate a starter now.</p>`
-    : `<p class="idea">Unlocked — open it to generate your starter lesson.</p>`;
-  return `<article class="card lesson-card">
-    ${tagBlock(a)}
-    <p class="meta"><span>${sc.special ? "Video created "+fmtShort(sc.video) : "Video "+fmtShort(sc.video)}</span>
-      <span>· Episode ${t.n}</span><span>· ${stageOf(t)}</span>${statusPill(t.id)}</p>
-    <h3>${esc(t.title)}</h3>
-    ${idea}
-    <p class="muted small">${datesLine(t.id)}</p>
-    <div class="foot">
-      ${unlocked
-        ? `<button class="btn primary small" data-open-lesson="${t.id}">Open lesson</button>`
-        : `<button class="btn small" data-unlock="${t.id}" aria-label="Unlock ${esc(t.title)} early">${lockSvg(false)} Unlock & generate</button>`}
-      ${state.bookmarks[t.id] ? '<span class="pill">★ Bookmarked</span>' : ""}
-      ${lesson && lesson.starter ? '<span class="pill">Starter lesson</span>' : hasFullLesson(t.id) ? '<span class="pill good">Full lesson</span>' : ""}
-    </div>
-  </article>`;
+  bindReader();
 }
 function openTopic(id) {
-  if (!isUnlocked(id)) { ui.reader = id; ui.showAreas = false; renderLessons(); window.scrollTo({top:0}); return; }
+  ui.selected = id; ui.expanded = topicArea[id].id; ui.showSubjects = false;
+  if (!isUnlocked(id)) { if (ui.view !== "subjects") go("subjects"); else renderSubjects(); return; }
   openLesson(id);
 }
 function unlockTopic(id) {
   state.unlocked[id] = dstr(now());
   ensureLesson(id);
-  save(); renderHeader();
+  save();
   openLesson(id);
 }
 function openLesson(id) {
-  if (!isUnlocked(id)) { ui.tab="lessons"; ui.reader=id; ui.expanded=topicArea[id].id;
-    TABS.forEach(([tid])=>{ $("#view-"+tid).hidden = tid!=="lessons"; });
-    renderHeader(); renderLessons(); window.scrollTo({top:0}); return; }
+  ui.selected = id; ui.expanded = topicArea[id].id; ui.showSubjects = false;
+  if (!isUnlocked(id)) { go("subjects"); return; }
   ensureLesson(id);
   const h = state.history[id] || { first:dstr(now()), last:dstr(now()), count:0 };
   h.count++; h.last = dstr(now()); state.history[id] = h; state.lastOpened = id;
   if (!state.status[id] && id !== "concepts-7") state.status[id] = "learning";
   save();
-  ui.tab = "lessons"; ui.reader = id; ui.expanded = topicArea[id].id; ui.showAreas = false;
-  TABS.forEach(([tid]) => { $("#view-"+tid).hidden = tid !== "lessons"; });
-  renderHeader(); renderLessons(); window.scrollTo({top:0});
+  if (ui.view !== "subjects") go("subjects"); else renderSubjects();
+  window.scrollTo({ top:0 });
 }
 
-/* ---------- Reader ---------- */
+/* ---------- Lesson reader ---------- */
+function practiceList(id, lesson) {
+  if (lesson.practiceQuestions && lesson.practiceQuestions.length) return lesson.practiceQuestions;
+  return [{ question: lesson.exercise,
+            hint: (lesson.notice || [])[0] || "Say what goes in, what comes out, and check the edge case.",
+            modelAnswer: lesson.interviewA || "" }];
+}
 function renderReader(id) {
-  const t = topicById[id], a = topicArea[id], sc = schedule[id];
+  const t = topicById[id], a = topicArea[id];
   if (!isUnlocked(id)) {
     return `<article class="card reader locked-hero">${tagBlock(a)}<div class="reader-inner">
-      <button class="btn small" data-back>← Back to lessons</button>
-      <p style="margin:22px 0 8px">${lockSvg(false).replace('class="lock-ic','class="big-lock')}</p>
-      <p class="eyebrow">${esc(a.name)} · Episode ${t.n} · ${stageOf(t)}</p>
+      <p class="big-lock-wrap">${lockSvg(false).replace('class="lock-ic','class="big-lock')}</p>
+      <p class="eyebrow">${esc(a.name)} · Chapter ${t.n} · ${stageOf(t)}</p>
       <h2>${esc(t.title)}</h2>
-      <p class="muted" style="margin:12px 0">${datesLine(id)}</p>
+      <p class="muted reader-dates">${datesLine(id)}</p>
       <p class="body">${hasFullLesson(id)
-        ? "The full lesson for this topic is already written. It unlocks automatically at learn time — or unlock it now and it stays unlocked in this browser."
-        : "This lesson unlocks automatically at learn time. Unlock it early and a starter lesson is generated for you locally, in the same visual-first structure, ready to learn from now."}</p>
-      <p style="margin-top:20px"><button class="btn primary" data-unlock="${id}">🔓 Unlock now${hasFullLesson(id)?"":" & generate starter lesson"}</button></p>
+        ? "The full lesson for this chapter is already written. It unlocks automatically at learn time — or unlock it now and it stays unlocked in this browser."
+        : "This chapter unlocks automatically at learn time. Unlock it early and a starter lesson is generated for you locally, in the same visual-first structure."}</p>
+      <p class="reader-cta"><button class="btn primary" data-unlock="${id}">Unlock now${hasFullLesson(id)?"":" & generate starter lesson"}</button></p>
     </div></article>`;
   }
   const lesson = ensureLesson(id);
   const tb = state.teachBack[id] || [];
+  const answers = state.practiceAnswers[id] || [];
   const hist = state.history[id];
-  const pipeline = ["Planned","Lesson ready","Learned","Video created","Approved","Published"];
-  const cur = { planned:0, ready:1, learning:1, learned:2, "video-created":3, approved:4, published:5 }[statusOf(id)] ?? 0;
   const prev = a.topics[t.n-2], next = a.topics[t.n];
-  const nodes = (lesson.diagram && lesson.diagram.nodes) || [];
+  const interviews = (lesson.interviewQuestions && lesson.interviewQuestions.length)
+    ? lesson.interviewQuestions
+    : [{ question: lesson.interviewQ, answer: lesson.interviewA, followUp: "" }];
+  const practice = practiceList(id, lesson);
   return `<article class="card reader">${tagBlock(a)}<div class="reader-inner">
-    <button class="btn small" data-back>← Back to lessons</button>
-    <p class="eyebrow" style="margin-top:18px">${esc(a.name)} · Episode ${t.n} · ${stageOf(t)} · Block ${a.block}</p>
+    <p class="eyebrow">${esc(a.name)} · Chapter ${t.n} · ${stageOf(t)} · Block ${a.block}</p>
     <h2>${esc(t.title)}</h2>
-    <p class="muted" style="margin-top:8px">${datesLine(id)} ${statusPill(id)}
-      ${lesson.starter ? '<span class="pill">Starter lesson</span>' : '<span class="pill good">Full lesson</span>'}</p>
-    <div class="pipeline" aria-label="Lesson status pipeline">
-      ${pipeline.map((s,i)=>`<span class="step ${i<=cur?"on":""}">${s}</span>${i<pipeline.length-1?'<span aria-hidden="true">→</span>':""}`).join("")}
-    </div>
-    <p class="small muted">Archive: ${lesson.starter ? "starter generated "+esc(lesson.generatedAt||"")+" in this browser" : "full lesson v1, synced to this site"}
-      ${hist ? ` · opened ${hist.count}× · last ${fmtShort(hist.last)}` : ""}
-      · <button class="btn small" data-bookmark="${id}" aria-pressed="${!!state.bookmarks[id]}">${state.bookmarks[id]?"★ Bookmarked":"☆ Bookmark"}</button></p>
-    ${lesson.starter ? `<div class="starter-banner"><strong>Starter lesson.</strong> Generated locally in your browser so you can learn now. Jarvis can deepen it into a full lesson and sync it here later — your notes, teach-back ticks and status stay put either way.</div>` : ""}
+    <p class="muted reader-dates">${datesLine(id)} ${statusPill(id)}
+      ${lesson.starter ? '<span class="pill">Starter lesson</span>' : '<span class="pill good">Full lesson</span>'}
+      <button class="btn small" data-bookmark="${id}" aria-pressed="${!!state.bookmarks[id]}">${state.bookmarks[id]?"★ Bookmarked":"☆ Bookmark"}</button></p>
+    ${lesson.starter ? `<div class="starter-banner"><strong>Starter lesson.</strong> Generated locally in your browser so you can learn now. A full lesson written with Jarvis replaces it when it syncs — your notes and answers stay put.</div>` : ""}
     <p class="idea">${esc(lesson.idea)}</p>
 
-    <div class="diagram" style="--c:${a.color}">
-      <h3 style="margin:0">${esc(lesson.diagram ? lesson.diagram.title : "See it first")}</h3>
-      <div class="nodes">${nodes.map((n,i)=>`${i?'<span class="arrow" aria-hidden="true">→</span>':""}<div class="node">${esc(n)}</div>`).join("")}</div>
-      ${lesson.diagram && lesson.diagram.caption ? `<p class="muted small" style="margin-top:12px">${esc(lesson.diagram.caption)}</p>` : ""}
-      <div class="notice-chips">${(lesson.notice||[]).map(n=>`<span class="chip">👁 ${esc(n)}</span>`).join("")}</div>
-    </div>
+    ${diagramHtml(lesson.diagram, a.color)}
+    ${(lesson.notice||[]).length ? `<div class="notice-chips">${lesson.notice.map(n=>`<span class="chip">👁 ${esc(n)}</span>`).join("")}</div>` : ""}
 
-    <h3>Picture it</h3><p class="body">${esc(lesson.picture)}</p>
-    <h3>The concept</h3><p class="body">${esc(lesson.explanation)}</p>
-    <h3>Easy example</h3><p class="body">${esc(lesson.example)}</p>
+    <h3>Picture it</h3>${paras(lesson.picture)}
+    <h3>The concept</h3>${paras(lesson.explanation)}
+    <h3>Easy example</h3>${paras(lesson.example)}
+
+    ${(lesson.deepDive||[]).map(sec=>`
+      <h3>${esc(sec.heading)}</h3>
+      ${diagramHtml(sec.diagram, a.color)}
+      ${paras(sec.body)}`).join("")}
 
     <h3>Code</h3>
     <div class="codebox">
@@ -541,44 +576,58 @@ function renderReader(id) {
       <pre><code>${esc(lesson.code)}</code></pre>
     </div>
 
-    <h3>Try it</h3><p class="body">${esc(lesson.exercise)}</p>
+    ${(lesson.commonMistakes||[]).length ? `<h3>Common mistakes</h3>
+      <div class="mistakes">${lesson.commonMistakes.map(m=>`
+        <div class="mistake"><p><strong>✗ ${esc(m.mistake)}</strong></p><p class="muted">✓ ${esc(m.fix)}</p></div>`).join("")}</div>` : ""}
 
-    <h3>Interview angle</h3>
-    <details class="qa"><summary>${esc(lesson.interviewQ)}</summary><p>${esc(lesson.interviewA)}</p></details>
+    <h3>Try it</h3>${paras(lesson.exercise)}
+
+    <h3>Interview questions</h3>
+    <div class="qa-list">${interviews.map(q=>`
+      <details class="qa"><summary>${esc(q.question)}</summary>
+        ${paras(q.answer)}
+        ${q.followUp ? `<p class="follow-up"><strong>Follow-up:</strong> ${esc(q.followUp)}</p>` : ""}
+      </details>`).join("")}</div>
 
     <h3>Teach it back</h3>
     <ul class="teach-list">${(lesson.teachBack||[]).map((q,i)=>`
       <li><label><input type="checkbox" data-teach="${i}" ${tb[i]?"checked":""}>
       <span>${esc(q)}</span></label></li>`).join("")}</ul>
 
-    <h3>Video visual plan</h3><p class="body">${esc(lesson.videoVisual)}</p>
+    <h3>Practice questions</h3>
+    <p class="muted small">Type or paste your answer for each one. Answers save only in this browser — check yourself against the model answer when you are ready.</p>
+    <div class="practice-questions">${practice.map((q,i)=>`
+      <div class="practice-q">
+        <p><strong>${i+1}. ${esc(q.question)}</strong></p>
+        ${q.hint ? `<details class="hint"><summary>Hint</summary><p>${esc(q.hint)}</p></details>` : ""}
+        <label class="sr-only" for="pq-${id}-${i}">Your answer to practice question ${i+1}</label>
+        <textarea class="answer-box" id="pq-${id}-${i}" data-practice-answer="${i}"
+          placeholder="Type or paste your answer…">${esc(answers[i]||"")}</textarea>
+        ${q.modelAnswer ? `<details class="qa model"><summary>Model answer — reveal when ready</summary>${paras(q.modelAnswer)}</details>` : ""}
+      </div>`).join("")}</div>
+
+    ${lesson.videoVisual ? `<h3>Video visual plan</h3>${paras(lesson.videoVisual)}` : ""}
 
     <h3>Your notes</h3>
     <label class="sr-only" for="notes-${id}">Notes for ${esc(t.title)}</label>
     <textarea class="notes" id="notes-${id}" data-notes placeholder="Write it in your own words — autosaves in this browser…">${esc(state.notes[id]||"")}</textarea>
-    <p class="muted small" data-notes-status>${(state.notes[id]||"").trim() ? "Saved in this browser." : "Notes autosave as you type."}</p>
+    <p class="muted small" data-notes-status>${(state.notes[id]||"").trim() ? "Saved in this browser." : "Notes autosave as you type."}${hist ? ` · opened ${hist.count}×` : ""}</p>
 
-    <h3>Versions</h3>
-    <p class="body small muted">${lesson.starter
-      ? `Starter v1 generated ${esc(lesson.generatedAt||"")} locally. When Jarvis writes the full lesson it syncs here as v2; this starter stays in your export backup.`
-      : "Full lesson v1. Future deepened versions sync here from Jarvis; your local notes and progress are never overwritten."}</p>
-
-    <div class="reader-actions" role="group" aria-label="Mark lesson status">
+    <div class="reader-actions" role="group" aria-label="Mark chapter status">
       ${[["learning","Learning"],["learned","✓ Learned"],["video-created","🎬 Video created"]]
         .map(([s,l])=>`<button class="btn small ${statusOf(id)===s?"primary":""}" data-status="${s}" aria-pressed="${statusOf(id)===s}">${l}</button>`).join("")}
     </div>
-    <nav class="prev-next" aria-label="Previous and next lesson in this area">
-      <span>${prev?`<button class="btn small" data-open-lesson="${prev.id}">← Ep ${prev.n}: ${esc(prev.title)}</button>`:""}</span>
-      <span>${next?`<button class="btn small" data-open-lesson="${next.id}">Ep ${next.n}: ${esc(next.title)} →</button>`:""}</span>
+    <nav class="prev-next" aria-label="Previous and next chapter in this subject">
+      <span>${prev?`<button class="btn small" data-open-lesson="${prev.id}">← Ch ${prev.n}: ${esc(prev.title)}</button>`:""}</span>
+      <span>${next?`<button class="btn small" data-open-lesson="${next.id}">Ch ${next.n}: ${esc(next.title)} →</button>`:""}</span>
     </nav>
   </div></article>`;
 }
 function bindReader() {
-  const id = ui.reader; if (!id) return;
-  document.querySelectorAll("[data-back]").forEach(b=>b.addEventListener("click",()=>{ ui.reader=null; renderLessons(); }));
+  const id = ui.selected; if (!id || !isUnlocked(id)) return;
   document.querySelectorAll("[data-bookmark]").forEach(b=>b.addEventListener("click",()=>{
     state.bookmarks[id] = !state.bookmarks[id]; if (!state.bookmarks[id]) delete state.bookmarks[id];
-    save(); renderHeader(); renderLessons();
+    save(); renderSubjects();
   }));
   document.querySelectorAll("[data-copy]").forEach(b=>b.addEventListener("click", async ()=>{
     const code = lessonFor(id).code;
@@ -591,6 +640,11 @@ function bindReader() {
     const arr = state.teachBack[id] || []; arr[Number(cb.dataset.teach)] = cb.checked;
     state.teachBack[id] = arr; save();
   }));
+  document.querySelectorAll("[data-practice-answer]").forEach(ta=>ta.addEventListener("input",()=>{
+    const arr = state.practiceAnswers[id] || [];
+    arr[Number(ta.dataset.practiceAnswer)] = ta.value;
+    state.practiceAnswers[id] = arr; save();
+  }));
   const notes = document.querySelector("[data-notes]");
   if (notes) notes.addEventListener("input", ()=>{
     state.notes[id] = notes.value; save();
@@ -598,119 +652,352 @@ function bindReader() {
     if (st) st.textContent = "Saved in this browser just now.";
   });
   document.querySelectorAll("[data-status]").forEach(b=>b.addEventListener("click",()=>{
-    state.status[id] = b.dataset.status; save(); renderHeader(); renderLessons();
+    state.status[id] = b.dataset.status; save(); renderSubjects();
   }));
 }
 
-/* ---------- Revisit ---------- */
-function renderRevisit() {
-  const c = counts(), q = ui.revisitQuery.trim().toLowerCase();
-  const filters = [["all","All saved"],["bookmarked","★ Bookmarks"],["notes","With notes"],["generated","Starter lessons"],["history","Recently opened"],["ready","Full lessons ready"]];
-  let ids = Object.keys(topicById).filter(id => {
-    if (ui.revisitFilter==="bookmarked" && !state.bookmarks[id]) return false;
-    if (ui.revisitFilter==="notes" && !(state.notes[id]||"").trim()) return false;
-    if (ui.revisitFilter==="generated" && !state.generated[id]) return false;
-    if (ui.revisitFilter==="history" && !state.history[id]) return false;
-    if (ui.revisitFilter==="ready" && !hasFullLesson(id)) return false;
-    if (ui.revisitFilter==="all" && !(state.bookmarks[id]||(state.notes[id]||"").trim()||state.generated[id]||state.history[id])) return false;
-    if (!q) return true;
-    const hay = (topicById[id].title+" "+topicArea[id].name+" "+(state.notes[id]||"")+" "+
-      (lessonFor(id)?JSON.stringify(lessonFor(id)):"")).toLowerCase();
-    return hay.includes(q);
+/* ---------- Coding Practice ---------- */
+function practiceTasks() {
+  const tasks = [];
+  const lessonIds = [...new Set([...Object.keys(DATA.lessons), ...Object.keys(state.generated)])];
+  lessonIds.forEach(id => {
+    const lesson = lessonFor(id), t = topicById[id], a = topicArea[id];
+    if (!lesson || !t) return;
+    (lesson.practiceQuestions||[]).forEach((q,i)=>tasks.push({
+      id:`${id}:practice:${i}`, lessonId:id, area:a, topic:t, type:"Practice question",
+      prompt:q.question, hint:q.hint||"", model:q.modelAnswer||"" }));
+    if (lesson.exercise) tasks.push({
+      id:`${id}:exercise`, lessonId:id, area:a, topic:t, type:"Exercise",
+      prompt:lesson.exercise, hint:(lesson.notice||[])[0]||lesson.picture||"",
+      model:lesson.code ? "One worked approach:\n\n"+lesson.code : (lesson.interviewA||"") });
+    const interviews = (lesson.interviewQuestions&&lesson.interviewQuestions.length)
+      ? lesson.interviewQuestions : (lesson.interviewQ ? [{question:lesson.interviewQ,answer:lesson.interviewA}] : []);
+    interviews.forEach((q,i)=>tasks.push({
+      id:`${id}:interview:${i}`, lessonId:id, area:a, topic:t, type:"Interview task",
+      prompt:q.question, hint:"Shape: definition, tiny example, trade-off, how you would check it.",
+      model:q.answer||"" }));
   });
-  ids.sort((x,y)=>((state.history[y]||{}).last||"").localeCompare((state.history[x]||{}).last||"") || schedule[x].seq-schedule[y].seq);
-  $("#view-revisit").innerHTML = `
-  <div class="section-head" style="margin-top:0"><h2>Revisit</h2>
-    <p>Your archive in this browser: ${c.ready} full lessons ready, ${c.generated} starter lessons generated, ${c.notes} with notes, ${c.bookmarks} bookmarked, ${Object.keys(state.history).length} opened. Search covers lesson text and your notes.</p></div>
-  <label class="sr-only" for="revisitSearch">Search saved lessons and notes</label>
-  <input class="text-input" id="revisitSearch" type="search" placeholder="Search lessons, notes, bookmarks…" value="${esc(ui.revisitQuery)}">
-  <div class="filters" role="group" aria-label="Revisit filters">
-    ${filters.map(([id,l])=>`<button class="filter-btn" data-rfilter="${id}" aria-pressed="${ui.revisitFilter===id}">${l}</button>`).join("")}
+  ["coding-tasks","dsa"].forEach(areaId => {
+    areaById[areaId].topics.forEach(t => {
+      if (DATA.lessons[t.id] || state.generated[t.id]) return;
+      tasks.push({
+        id:`${t.id}:chapter`, lessonId:t.id, area:areaById[areaId], topic:t, type:"Chapter task",
+        prompt:`${t.title} — write your solution or approach for this chapter. State the input, the output, the pattern you would use, and one edge case you would test.`,
+        hint:"Say it out loud first: input, output, pattern, edge case. Small example before clever code.",
+        model:"Self-check approach: name the pattern, walk a tiny example by hand, state the time/space cost, then test the empty and one-item cases. The full lesson for this chapter syncs closer to its date." });
+    });
+  });
+  const cur = currentBlock();
+  return tasks.map(task => ({ ...task, current: cur.areas.includes(task.area.id) }))
+    .sort((x,y)=>schedule[x.lessonId].seq-schedule[y.lessonId].seq || x.id.localeCompare(y.id));
+}
+const PRACTICE_FILTERS = [["all","All"],["current","Current subjects"],["coding-tasks","Coding Tasks"],
+  ["dsa","DSA"],["sql","SQL"],["python","Python"]];
+function filteredTasks(tasks) {
+  const f = ui.practiceFilter;
+  if (f === "all") return tasks;
+  if (f === "current") return tasks.filter(t=>t.current);
+  return tasks.filter(t=>t.area.id===f);
+}
+function renderPractice() {
+  const tasks = practiceTasks();
+  const shown = filteredTasks(tasks);
+  if (!ui.practiceSelected || !shown.some(t=>t.id===ui.practiceSelected))
+    ui.practiceSelected = shown.length ? shown[0].id : null;
+  const task = tasks.find(t=>t.id===ui.practiceSelected);
+  const doneCount = tasks.filter(t=>(state.practice[t.id]||{}).done).length;
+  const left = shown.map(t=>{
+    const p = state.practice[t.id] || {};
+    return `<li><button class="task-row ${ui.practiceSelected===t.id?"current":""}" style="--c:${t.area.color}" data-task="${esc(t.id)}">
+      <span class="task-check ${p.done?"done":""}" aria-hidden="true">${p.done?"✓":""}</span>
+      <span class="grow"><span class="t">${esc(t.prompt.length>110?t.prompt.slice(0,110)+"…":t.prompt)}</span>
+      <span class="cap">${esc(t.area.short)} · Ch ${t.topic.n} · ${esc(t.type)}${p.done?" · done":""}</span></span>
+    </button></li>`;
+  }).join("");
+  let right = '<div class="card empty">No practice tasks in this filter yet.</div>';
+  if (task) {
+    const p = state.practice[task.id] || {};
+    right = `<article class="card practice-detail" style="--c:${task.area.color}">
+      <p class="eyebrow">${esc(task.area.name)} · Chapter ${task.topic.n} · ${esc(task.type)}</p>
+      <h2>${esc(task.topic.title)}</h2>
+      <p class="task-prompt">${esc(task.prompt)}</p>
+      <p class="muted small">From the lesson <button class="link-btn" data-open-lesson="${task.lessonId}">${esc(task.topic.title)}</button>
+        ${isUnlocked(task.lessonId)?"":"(locked — opening it shows the unlock option)"}</p>
+      ${task.hint ? `<details class="hint" ${p.hintShown?"open":""} data-hint-box><summary>Hint</summary><p>${esc(task.hint)}</p></details>` : ""}
+      <label class="editor-label" for="practiceEditor">Your code / answer <span class="muted">(draft autosaves in this browser)</span></label>
+      <textarea class="code-editor" id="practiceEditor" spellcheck="false"
+        placeholder="Type or paste your code or answer here…">${esc(p.draft||"")}</textarea>
+      <div class="practice-actions">
+        <button class="btn ${p.done?"":"primary"}" id="practiceDone" aria-pressed="${!!p.done}">${p.done?"✓ Done — tap to undo":"Mark done"}</button>
+        ${task.model ? `<button class="btn" id="practiceReveal" aria-expanded="${!!p.answerShown}">${p.answerShown?"Hide model answer":"Reveal model answer / approach"}</button>` : ""}
+      </div>
+      ${p.answerShown && task.model ? `<div class="model-answer"><h3>Model answer / approach</h3>${paras(task.model)}</div>` : ""}
+      <div class="self-check"><strong>Self-check</strong> (no code is run here): does your answer handle the edge case,
+        say what goes in and what comes out, and would you be able to explain it out loud in two minutes?</div>
+    </article>`;
+  }
+  $("#view-practice").innerHTML = `
+  <div class="page-head compact">
+    <p class="eyebrow">Coding Practice</p>
+    <h1>Practice, calmly</h1>
+    <p class="lede">${tasks.length} tasks from your lessons, Coding Tasks and DSA chapters · ${doneCount} marked done. Drafts and done ticks live only in this browser.</p>
   </div>
-  <div class="row-list">${ids.slice(0,80).map(id=>{
-    const t=topicById[id], a=topicArea[id], h=state.history[id];
-    return `<div class="row-item" style="border-left:6px solid ${a.color}">
-      <div class="grow"><strong class="serif" style="font-size:1.08rem">${esc(t.title)}</strong>
-      <p class="muted small">${esc(a.short)} · Episode ${t.n} · ${datesLine(id)}
-        ${state.bookmarks[id]?" · ★":""}${(state.notes[id]||"").trim()?" · has notes":""}
-        ${state.generated[id]?" · starter lesson":""}${h?` · opened ${h.count}×, last ${fmtShort(h.last)}`:""}</p>
-      ${(state.notes[id]||"").trim()?`<p class="small" style="margin-top:6px">“${esc(state.notes[id].trim().slice(0,180))}${state.notes[id].trim().length>180?"…":""}”</p>`:""}</div>
-      ${statusPill(id)}
-      <button class="btn small" ${isUnlocked(id)?`data-open-lesson="${id}"`:`data-unlock="${id}"`}>${isUnlocked(id)?"Open":"🔓 Unlock"}</button></div>`;
-  }).join("") || '<div class="card empty">Nothing here yet — open a lesson, add notes or bookmark it, and it will live here.</div>'}</div>
-  ${ids.length>80?`<p class="muted small" style="margin-top:10px">Showing first 80 of ${ids.length} — refine your search.</p>`:""}
-  <div class="section-head"><h2>Backup</h2>
-    <p>Progress lives only in this browser. Export a JSON backup before switching devices or clearing site data; import it anywhere to restore.</p></div>
-  <div class="card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-    <button class="btn primary" id="exportBtn">⬇ Export progress & notes (JSON)</button>
-    <label class="btn" for="importFile" style="cursor:pointer">⬆ Import backup</label>
-    <input class="sr-only" type="file" id="importFile" accept="application/json,.json">
-    <button class="btn" id="resetBtn">Reset local progress</button>
-    <span class="muted small" id="backupStatus" role="status"></span>
+  <div class="filters" role="group" aria-label="Practice filters">
+    ${PRACTICE_FILTERS.map(([id,label])=>`<button class="filter-btn" data-pfilter="${id}" aria-pressed="${ui.practiceFilter===id}">${label}</button>`).join("")}
+  </div>
+  <div class="practice-layout">
+    <aside class="tasks-pane" aria-label="Practice tasks">
+      <ul class="task-list">${left || '<li class="empty">No tasks in this filter.</li>'}</ul>
+    </aside>
+    <div class="reader-wrap">${right}</div>
   </div>`;
-  bindCommon($("#view-revisit"));
-  const search = $("#revisitSearch");
-  search.addEventListener("input", ()=>{ ui.revisitQuery = search.value;
-    const pos = search.selectionStart; renderRevisit();
-    const s2 = $("#revisitSearch"); s2.focus(); s2.setSelectionRange(pos,pos); });
-  document.querySelectorAll("[data-rfilter]").forEach(b=>b.addEventListener("click",()=>{ ui.revisitFilter=b.dataset.rfilter; renderRevisit(); }));
-  $("#exportBtn").addEventListener("click", ()=>{
-    const blob = new Blob([JSON.stringify({app:"kartikay-learning-dashboard",version:1,exportedAt:new Date().toISOString(),state},null,2)],{type:"application/json"});
-    const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-    a.download = "learning-dashboard-backup-" + dstr(now()) + ".json"; a.click();
-    setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
-    $("#backupStatus").textContent = "Backup downloaded.";
+  bindCommon($("#view-practice"));
+  document.querySelectorAll("[data-pfilter]").forEach(b=>b.addEventListener("click",()=>{
+    ui.practiceFilter = b.dataset.pfilter; renderPractice();
+  }));
+  document.querySelectorAll("[data-task]").forEach(b=>b.addEventListener("click",()=>{
+    ui.practiceSelected = b.dataset.task; renderPractice();
+    if (window.innerWidth <= 920) $(".practice-detail")?.scrollIntoView({behavior:"smooth"});
+  }));
+  if (task) {
+    const editor = $("#practiceEditor");
+    editor.addEventListener("input", ()=>{
+      const p = state.practice[task.id] || {}; p.draft = editor.value;
+      state.practice[task.id] = p; save();
+    });
+    $("#practiceDone").addEventListener("click", ()=>{
+      const p = state.practice[task.id] || {}; p.done = !p.done;
+      state.practice[task.id] = p; save(); renderPractice();
+    });
+    const reveal = $("#practiceReveal");
+    if (reveal) reveal.addEventListener("click", ()=>{
+      const p = state.practice[task.id] || {}; p.answerShown = !p.answerShown;
+      state.practice[task.id] = p; save(); renderPractice();
+    });
+    const hintBox = document.querySelector("[data-hint-box]");
+    if (hintBox) hintBox.addEventListener("toggle", ()=>{
+      const p = state.practice[task.id] || {}; p.hintShown = hintBox.open;
+      state.practice[task.id] = p; save();
+    });
+  }
+}
+
+/* ---------- public-safe mirrors: Channel + study reminders ---------- */
+function channelStatus(id) {
+  if (id === "concepts-7") return "Video created";
+  return hasFullLesson(id) ? "Lesson ready" : "Planned";
+}
+function channelEpisodes() {
+  return ["concepts-7", ...sequence];
+}
+function nextVideoId() {
+  const t = now();
+  for (const id of sequence) if (schedule[id].videoAt >= t) return id;
+  return sequence[sequence.length - 1];
+}
+function studyReminders() {
+  return [...(PUBLIC.studyReminders || [])].sort((a,b) => a.due.localeCompare(b.due));
+}
+function reminderDate(r) { return new Date(r.due); }
+function nextReminder() {
+  const t = now();
+  return studyReminders().find(r => !r.completed && reminderDate(r) >= t) || null;
+}
+function fmtReminderDue(r) {
+  const d = reminderDate(r);
+  return fmtDay(dstr(d)) + " · " +
+    String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
+}
+function mirrorCardsHtml() {
+  const vid = nextVideoId(), vt = topicById[vid], va = topicArea[vid];
+  const rem = nextReminder();
+  return `
+  <div class="mirror-cards">
+    <button class="card mirror-card" data-goto="channel" style="--c:${va.color}">
+      <span class="eyebrow">Channel · next video</span>
+      <strong>${esc(vt.title)}</strong>
+      <span>${esc(va.short)} · ${fmtDay(schedule[vid].video)} · Create 19:00</span>
+      <span class="mirror-link">Open Channel →</span>
+    </button>
+    <button class="card mirror-card" data-goto="reminders">
+      <span class="eyebrow">Study Reminders · next</span>
+      <strong>${rem ? esc(rem.title) : "All caught up"}</strong>
+      <span>${rem ? esc(rem.list) + " · " + fmtReminderDue(rem) : "No upcoming study reminders in this mirror."}</span>
+      <span class="mirror-link">Open Study Reminders →</span>
+    </button>
+  </div>`;
+}
+function mondayOf(dateStr) {
+  const d = parseDay(dateStr);
+  const shift = (d.getDay() + 6) % 7; // Monday = 0
+  return dstr(addDays(d, -shift));
+}
+function channelRow(id) {
+  const t = topicById[id], a = topicArea[id], sc = schedule[id];
+  const status = channelStatus(id);
+  return `<div class="row-item channel-row" style="--c:${a.color}">
+    <div class="channel-date"><strong>${fmtShort(sc.video)}</strong><span>${DAYS[parseDay(sc.video).getDay()]}</span></div>
+    <div class="grow"><strong class="serif row-title">${esc(t.title)}</strong>
+      <p class="muted small">${sc.special
+        ? "Video created · no schedule slot"
+        : `Learn ${fmtShort(sc.learn)} 20:00 · Create ${fmtShort(sc.video)} 19:00`}</p></div>
+    <span class="pill ${status === "Video created" ? "good" : ""}">${status}</span>
+    ${tagBlock(a)}
+  </div>`;
+}
+function renderChannel() {
+  const q = ui.channelQuery.trim().toLowerCase();
+  const vid = nextVideoId(), vt = topicById[vid], va = topicArea[vid];
+  const ids = channelEpisodes().filter(id => !q ||
+    topicById[id].title.toLowerCase().includes(q) ||
+    topicArea[id].name.toLowerCase().includes(q) ||
+    topicArea[id].short.toLowerCase().includes(q));
+  const groups = new Map();
+  ids.forEach(id => {
+    const key = mondayOf(schedule[id].video);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(id);
   });
-  $("#importFile").addEventListener("change", async e=>{
-    const f = e.target.files[0]; if (!f) return;
-    try {
-      const data = JSON.parse(await f.text());
-      const s = data.state || data;
-      if (!s || typeof s !== "object" || !s.unlocked) throw new Error("bad file");
-      state = Object.assign(seedState(), s);
-      ["unlocked","status","notes","teachBack","bookmarks","generated","history"].forEach(k=>{ if(!state[k]) state[k]={}; });
-      save(); renderHeader(); renderRevisit();
-      $("#backupStatus").textContent = "Backup imported ✓";
-    } catch(err) { $("#backupStatus").textContent = "That file could not be imported — please choose a dashboard backup JSON."; }
+  const weeks = [...groups.entries()].map(([monday, list]) => `
+    <div class="section-head compact-head"><h2>Week of ${fmtShort(monday)}</h2></div>
+    <div class="row-list">${list.map(channelRow).join("")}</div>`).join("");
+  const playlists = DATA.areas.map(a => {
+    const ready = a.topics.filter(t => hasFullLesson(t.id)).length;
+    return `<button class="card playlist-card" data-open-area="${a.id}" style="--c:${a.color}">
+      <span class="swatch" style="background:${a.color}"></span>
+      <strong>${esc(a.short)}</strong>
+      <span>${a.topics.length} videos · Block ${a.block}${ready ? ` · ${ready} lesson${ready===1?"":"s"} ready` : ""}</span>
+    </button>`;
+  }).join("");
+  $("#view-channel").innerHTML = `
+  <div class="page-head compact">
+    <p class="eyebrow">Channel</p>
+    <h1>Data Engineering</h1>
+    <p class="lede">The public video plan, in sync with Subjects: learn at 20:00 the evening before, create Mon/Wed/Fri at 19:00. Holiday pause 25 Dec 2026 – 1 Jan 2027.</p>
+  </div>
+  <article class="card now-card next-card channel-next" style="--c:${va.color}">
+    <p class="eyebrow">Next video</p>
+    <h2>${esc(vt.title)}</h2>
+    <p class="muted">${esc(va.name)} · ${datesLine(vid)} · ${channelStatus(vid)}</p>
+    <p><button class="btn primary" ${isUnlocked(vid)?`data-open-lesson="${vid}"`:`data-unlock="${vid}"`}>${isUnlocked(vid)?"Open lesson":"Unlock & start"}</button></p>
+  </article>
+  <div class="mirror-search">
+    <label class="sr-only" for="channelSearch">Search videos</label>
+    <input class="text-input" id="channelSearch" type="search" placeholder="Search 396 videos by title or subject…" value="${esc(ui.channelQuery)}" autocomplete="off">
+    <p class="muted small">${ids.length} of 396 videos</p>
+  </div>
+  ${weeks || '<p class="empty">No videos match your search.</p>'}
+  <div class="section-head"><h2>Playlists</h2>
+    <p>One playlist per subject, in learning order. Tap one to open it in Subjects.</p></div>
+  <div class="playlist-grid">${playlists}</div>`;
+  bindCommon($("#view-channel"));
+  const search = $("#channelSearch");
+  search.addEventListener("input", () => {
+    ui.channelQuery = search.value;
+    const pos = search.selectionStart;
+    renderChannel();
+    const s2 = $("#channelSearch"); s2.focus(); try { s2.setSelectionRange(pos,pos); } catch(e) {}
   });
-  $("#resetBtn").addEventListener("click", ()=>{
-    if (!confirm("Reset all local progress, notes, bookmarks and generated starter lessons in this browser?")) return;
-    state = seedState(); save(); renderHeader(); renderRevisit();
+}
+function renderReminders() {
+  const all = studyReminders();
+  const lists = [...new Set(all.map(r => r.list))];
+  const q = ui.reminderQuery.trim().toLowerCase();
+  const filtered = all.filter(r =>
+    (ui.reminderFilter === "all" || r.list === ui.reminderFilter) &&
+    (!q || r.title.toLowerCase().includes(q) || r.list.toLowerCase().includes(q)));
+  const next = nextReminder();
+  const countsByList = lists.map(list =>
+    `<span class="chip">${esc(list)} · ${all.filter(r => r.list === list).length}</span>`).join("");
+  const rows = filtered.map(r => `
+    <div class="row-item reminder-row ${r.completed ? "done" : ""}">
+      <div class="grow"><strong class="serif row-title">${esc(r.title)}</strong>
+        <p class="muted small">${esc(r.list)} · ${fmtReminderDue(r)}</p></div>
+      <span class="pill ${r.completed ? "good" : ""}">${r.completed ? "Done" : "Upcoming"}</span>
+    </div>`).join("");
+  $("#view-reminders").innerHTML = `
+  <div class="page-head compact">
+    <p class="eyebrow">Study Reminders</p>
+    <h1>Study schedule</h1>
+    <p class="lede">A public mirror of the study learn/create reminders, updated by sync${PUBLIC.syncedAt ? " · synced " + fmtShort(PUBLIC.syncedAt) : ""}. Editing this page does not change Apple Reminders.</p>
+  </div>
+  <article class="card now-card channel-next">
+    <p class="eyebrow">Next reminder</p>
+    <h2>${next ? esc(next.title) : "All caught up"}</h2>
+    <p class="muted">${next ? esc(next.list) + " · " + fmtReminderDue(next) : "No upcoming study reminders in this mirror."}</p>
+    <p class="notice-chips">${countsByList}</p>
+  </article>
+  <div class="filters" role="group" aria-label="Filter by list">
+    <button class="filter-btn" data-rfilter="all" aria-pressed="${ui.reminderFilter==="all"}">All · ${all.length}</button>
+    ${lists.map(list => `<button class="filter-btn" data-rfilter="${esc(list)}" aria-pressed="${ui.reminderFilter===list}">${esc(list)} · ${all.filter(r=>r.list===list).length}</button>`).join("")}
+  </div>
+  <div class="mirror-search">
+    <label class="sr-only" for="reminderSearch">Search study reminders</label>
+    <input class="text-input" id="reminderSearch" type="search" placeholder="Search study reminders…" value="${esc(ui.reminderQuery)}" autocomplete="off">
+    <p class="muted small">${filtered.length} of ${all.length} reminders</p>
+  </div>
+  <div class="row-list">${rows || '<p class="empty">No study reminders match.</p>'}</div>`;
+  bindCommon($("#view-reminders"));
+  document.querySelectorAll("[data-rfilter]").forEach(b => b.addEventListener("click", () => {
+    ui.reminderFilter = b.dataset.rfilter; renderReminders();
+  }));
+  const search = $("#reminderSearch");
+  search.addEventListener("input", () => {
+    ui.reminderQuery = search.value;
+    const pos = search.selectionStart;
+    renderReminders();
+    const s2 = $("#reminderSearch"); s2.focus(); try { s2.setSelectionRange(pos,pos); } catch(e) {}
   });
 }
 
-/* ---------- shared bindings / render / init ---------- */
+/* ---------- shared bindings / backup / init ---------- */
 function bindCommon(root) {
   root.querySelectorAll("[data-open-lesson]").forEach(b=>b.addEventListener("click",()=>openLesson(b.dataset.openLesson)));
   root.querySelectorAll("[data-unlock]").forEach(b=>b.addEventListener("click",()=>unlockTopic(b.dataset.unlock)));
   root.querySelectorAll("[data-open-area]").forEach(b=>b.addEventListener("click",()=>{
-    ui.areaFilter = b.dataset.openArea; ui.expanded = b.dataset.openArea; ui.reader = null; ui.query=""; $("#globalSearch").value="";
-    go("lessons");
+    const a = areaById[b.dataset.openArea];
+    ui.expanded = a.id; ui.query = "";
+    const first = a.topics.find(t=>isUnlocked(t.id)) || a.topics[0];
+    ui.selected = first.id;
+    go("subjects");
   }));
   root.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.goto)));
-  if (ui.tab === "lessons" && ui.reader) bindReader();
 }
 function render() {
-  ({ roadmap:renderRoadmap, learn:renderLearn, schedule:renderSchedule,
-     lessons:renderLessons, revisit:renderRevisit })[ui.tab]();
+  ({ home:renderHome, roadmap:renderRoadmap, subjects:renderSubjects, practice:renderPractice,
+     channel:renderChannel, reminders:renderReminders })[ui.view]();
 }
-/* theme */
-(function initTheme(){
-  const saved = localStorage.getItem(THEME_KEY);
-  document.documentElement.dataset.theme = saved === "light" ? "light" : "dark";
-  $("#themeToggle").addEventListener("click", ()=>{
-    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    localStorage.setItem(THEME_KEY, next); renderHeader();
-  });
-})();
-/* global search -> Lessons */
-$("#globalSearch").addEventListener("input", e=>{
-  ui.query = e.target.value; ui.reader = null;
-  if (ui.tab !== "lessons") { ui.tab = "lessons";
-    TABS.forEach(([id])=>{ $("#view-"+id).hidden = id!=="lessons"; }); renderHeader(); }
-  renderLessons();
+document.querySelectorAll("[data-nav]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.nav)));
+$("#brandHome").addEventListener("click",()=>go("home"));
+window.addEventListener("hashchange",()=>{ const v=viewFromHash(); if (v!==ui.view) go(v); });
+if (params.get("asOf")) {
+  const n = $("#previewNotice"); n.hidden = false;
+  n.textContent = "Previewing the dashboard as of " + fmtDay(dstr(now())) + " (asOf parameter). Remove it from the URL for today's view.";
+}
+$("#exportBtn").addEventListener("click", ()=>{
+  const blob = new Blob([JSON.stringify({app:"kartikay-learning-dashboard",version:1,exportedAt:new Date().toISOString(),state},null,2)],{type:"application/json"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = "learning-dashboard-backup-" + dstr(now()) + ".json"; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+  $("#backupStatus").textContent = "Backup downloaded.";
+});
+$("#importFile").addEventListener("change", async e=>{
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    const s = data.state || data;
+    if (!s || typeof s !== "object" || !s.unlocked) throw new Error("bad file");
+    state = Object.assign(seedState(), s);
+    ["unlocked","status","notes","teachBack","bookmarks","generated","history","practiceAnswers","practice"]
+      .forEach(k=>{ if(!state[k]) state[k]={}; });
+    save(); render();
+    $("#backupStatus").textContent = "Backup imported ✓";
+  } catch(err) { $("#backupStatus").textContent = "That file could not be imported — please choose a dashboard backup JSON."; }
+});
+$("#resetBtn").addEventListener("click", ()=>{
+  if (!confirm("Reset all local progress, notes, practice answers and generated starter lessons in this browser?")) return;
+  state = seedState(); save(); render();
+  $("#backupStatus").textContent = "Local progress reset.";
 });
 save();
-renderHeader();
-render();
+go(ui.view);

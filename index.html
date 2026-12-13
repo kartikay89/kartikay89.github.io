@@ -3,50 +3,52 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kartikay's Data Engineering Learning Dashboard</title>
-<meta name="description" content="A visual-first learning dashboard: two subjects at a time, from SQL and Python to senior data engineering, then games.">
-<link rel="stylesheet" href="styles.css?v=3">
+<title>Kartikay's Dashboard</title>
+<meta name="description" content="A calm, visual-first learning dashboard: two subjects at a time, from SQL and Python to senior data engineering, then games.">
+<link rel="stylesheet" href="styles.css?v=5">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23111'/%3E%3Ccircle cx='30' cy='50' r='13' fill='%232563eb'/%3E%3Ccircle cx='70' cy='50' r='13' fill='%23eab308'/%3E%3C/svg%3E">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="site-header">
-  <div class="wrap header-inner">
-    <div class="brand">
+<header class="navbar">
+  <div class="wrap navbar-inner">
+    <button class="brand" id="brandHome" type="button" aria-label="Kartikay's Dashboard — home">
       <svg class="brand-mark" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="currentColor" opacity=".12"/><circle cx="30" cy="50" r="14" fill="#2563eb"/><circle cx="70" cy="50" r="14" fill="#eab308"/><path d="M44 50h12" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>
-      <div>
-        <p class="eyebrow">Kartikay · visual first · two subjects at a time</p>
-        <h1 class="site-title">Data Engineering Learning Dashboard</h1>
-      </div>
-    </div>
-    <div class="header-tools">
-      <div class="progress-mini" id="progressMini" aria-label="Progress summary"></div>
-      <label class="search-box">
-        <span class="sr-only">Search lessons</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.8-3.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        <input id="globalSearch" type="search" placeholder="Search 396 lessons…" autocomplete="off">
-      </label>
-      <button id="themeToggle" class="btn ghost" type="button" aria-label="Switch colour theme"></button>
-    </div>
+      <span>Kartikay's Dashboard</span>
+    </button>
+    <nav class="nav-links" aria-label="Dashboard">
+      <button type="button" data-nav="roadmap">Roadmap</button>
+      <button type="button" data-nav="subjects">Subjects</button>
+      <button type="button" data-nav="practice">Coding Practice</button>
+    </nav>
   </div>
-  <nav class="wrap tabs" role="tablist" aria-label="Dashboard views" id="tabs"></nav>
 </header>
 
 <main id="main" class="wrap" tabindex="-1">
   <p id="previewNotice" class="preview-notice" hidden></p>
-  <section id="view-roadmap" role="tabpanel" aria-label="Roadmap"></section>
-  <section id="view-learn" role="tabpanel" aria-label="Learn" hidden></section>
-  <section id="view-schedule" role="tabpanel" aria-label="Schedule" hidden></section>
-  <section id="view-lessons" role="tabpanel" aria-label="Lessons" hidden></section>
-  <section id="view-revisit" role="tabpanel" aria-label="Revisit" hidden></section>
+  <section id="view-home" aria-label="Home"></section>
+  <section id="view-roadmap" aria-label="Roadmap" hidden></section>
+  <section id="view-subjects" aria-label="Subjects" hidden></section>
+  <section id="view-practice" aria-label="Coding Practice" hidden></section>
+  <section id="view-channel" aria-label="Channel" hidden></section>
+  <section id="view-reminders" aria-label="Study Reminders" hidden></section>
 </main>
 
 <footer class="wrap site-footer">
-  <p>Static GitHub Pages mirror of Kartikay's Learning Dashboard. Progress, notes, bookmarks and generated starter lessons are saved only in this browser (localStorage) — export a backup from Revisit. Full lessons are written with Jarvis and published here when they sync.</p>
+  <p>Static public-safe mirror of Kartikay's Learning and Channel dashboards, plus study reminders. Progress, notes, practice answers and generated starter lessons are saved only in this browser.</p>
+  <p class="footer-links"><a href="#channel">Channel</a> · <a href="#reminders">Study Reminders</a></p>
+  <p class="footer-actions">
+    <button class="btn small" id="exportBtn" type="button">Export backup (JSON)</button>
+    <label class="btn small" for="importFile">Import backup</label>
+    <input class="sr-only" type="file" id="importFile" accept="application/json,.json">
+    <button class="btn small" id="resetBtn" type="button">Reset local progress</button>
+    <span id="backupStatus" role="status"></span>
+  </p>
   <p><a href="https://github.com/kartikay89" rel="noopener">github.com/kartikay89</a></p>
 </footer>
 
-<script src="data.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="data.js?v=5"></script>
+<script src="public-data.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
