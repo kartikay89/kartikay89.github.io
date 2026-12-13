@@ -16,16 +16,20 @@ lists are excluded entirely — no data from them is published here.
   link to the Channel and Study Reminders mirrors) and **Software
   business** (Data Quality Alerts, status: validating) — with one slim
   "Next up" strip. Nothing else competes for attention.
-- **Roadmap:** a tree **per subject** — pick a subject (the current pair,
-  SQL + Python, is prominent; the 11 blocks stay as context) and follow
-  its chapters as connected nodes: completed, unlocked, "You are here",
-  locked ahead, and the subject destination at the end. Tapping a
-  chapter node opens it in Subjects.
-- **Subjects:** 21 subjects with expandable chapters on the left (396
-  chapters, locks, subject-colour strips, search); the selected
-  chapter's full explanation on the right — diagrams, deep-dive
-  sections, code, common mistakes, interview questions, teach-back, and
-  practice questions with answer boxes.
+- **Roadmap:** a vertical, scrollable list of all 21 subjects on the
+  left (subject-colour dot, name, chapter count; SQL selected by
+  default). Clicking a subject opens only that subject's tree on the
+  right — its chapters as connected nodes (completed, "You are here",
+  open) ending at the subject destination. On mobile the subject list
+  becomes a horizontal scroll row above the tree. Tapping a chapter
+  node opens it in Subjects.
+- **Subjects:** no top header section — just the two panes. 21 subjects
+  with expandable chapters on the left (396 chapters, subject-colour
+  strips, search inside the left panel); the selected chapter's
+  explanation on the right — diagrams, deep-dive sections, code, common
+  mistakes, interview questions, teach-back, and practice questions
+  with answer boxes. The lesson header shows its video schedule at the
+  top right (video date/time, plus learn time the evening before).
 - **Coding Practice:** tasks built from lessons' practice questions,
   exercises and interview tasks, plus Coding Tasks/DSA chapters. Hints,
   a code/answer editor, mark-done, and model answers. No code is
@@ -80,8 +84,11 @@ Works at a GitHub Pages root (e.g. `kartikay89.github.io`) or locally
 - **Study reminders** live in `public-data.js` as a sanitized snapshot
   (allowed study lists only; no notes, ids, locations or personal
   details), refreshed by the sync process.
-- **Locked chapters** unlock automatically at learn time. Unlocking early
-  generates a clearly labelled **starter lesson** locally in that browser.
+- **All 396 lessons are open** on this site — no locks. Chapters with a
+  full written lesson (17 so far) show it in full; every other chapter
+  shows a clearly labelled **starter lesson** generated locally in that
+  browser when opened, replaced by the full lesson when it syncs.
+  Coding Practice tasks are likewise all open.
 - **Private state stays in the browser:** progress, notes, practice
   answers/drafts, bookmarks, history and generated starters live only in
   `localStorage` and are never published. Export/import a JSON backup
@@ -92,7 +99,7 @@ Works at a GitHub Pages root (e.g. `kartikay89.github.io`) or locally
 
 ## Previewing a date
 
-Append `?asOf=2026-12-13T12:00` to the URL to preview unlocks and the
+Append `?asOf=2026-12-13T12:00` to the URL to preview the schedule and the
 schedule as of that moment. Views are also linkable: `#roadmap`,
 `#subjects`, `#practice`, `#channel`, `#reminders`, `#software`,
 `#contact`.

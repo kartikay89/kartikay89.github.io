@@ -113,29 +113,24 @@ function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } c
 
 /* ---------- derived helpers ---------- */
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function isUnlocked(id) {
-  if (id === "concepts-7") return true;
-  if (state.unlocked[id]) return true;
-  return schedule[id] && schedule[id].learnAt <= now();
-}
+/* Every lesson is open on the public site: full lessons show in full,
+   chapters without one show a clearly labelled starter lesson. */
 function hasFullLesson(id) { return !!DATA.lessons[id]; }
 function lessonFor(id) { return DATA.lessons[id] || state.generated[id] || null; }
 function statusOf(id) {
   if (state.status[id]) return state.status[id];
-  if (!isUnlocked(id)) return "locked";
   if (hasFullLesson(id) || state.generated[id]) return "ready";
   return "planned";
 }
-const STATUS_LABEL = { locked:"Locked", planned:"Planned", ready:"Lesson ready", learning:"Learning",
+const STATUS_LABEL = { planned:"Planned", ready:"Lesson ready", learning:"Learning",
   learned:"Learned", "video-created":"Video created", approved:"Approved", published:"Published" };
 function stageOf(t) {
   const a = topicArea[t.id], f = t.n / a.topics.length;
   return f <= .25 ? "Foundations" : f <= .55 ? "Core" : f <= .8 ? "Advanced" : "Mastery";
 }
 function counts() {
-  let unlocked=0, learned=0, videos=0, ready=0, generated=0, notes=0, bookmarks=0;
+  let learned=0, videos=0, ready=0, generated=0, notes=0, bookmarks=0;
   Object.keys(topicById).forEach(id => {
-    if (isUnlocked(id)) unlocked++;
     const s = statusOf(id);
     if (s === "learned") learned++; // pipeline stage count: video-created counted separately
     if (s === "video-created" || s === "approved" || s === "published") videos++;
@@ -144,14 +139,14 @@ function counts() {
     if ((state.notes[id]||"").trim()) notes++;
     if (state.bookmarks[id]) bookmarks++;
   });
-  return { unlocked, locked: TOTAL-unlocked, learned, videos, ready, generated, notes, bookmarks };
+  return { open: TOTAL, learned, videos, ready, generated, notes, bookmarks };
 }
 function nextLessonId() {
   const t = now();
   for (const id of sequence) {
     const s = statusOf(id);
     if (s === "learned" || s === "video-created" || s === "approved" || s === "published") continue;
-    if (schedule[id].videoAt >= addDays(t,-1) || isUnlocked(id)) return id;
+    if (schedule[id].videoAt >= addDays(t,-1)) return id;
   }
   return sequence[sequence.length-1];
 }
@@ -160,7 +155,6 @@ function upcoming(n) {
   for (const id of sequence) { if (schedule[id].videoAt >= addDays(t,-1)) { out.push(id); if (out.length >= n) break; } }
   return out;
 }
-const lockSvg = open => `<svg class="lock-ic ${open?"open":""}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/>${open?'<path d="M8 11V8a4 4 0 0 1 7.8-1.3"/>':'<path d="M8 11V8a4 4 0 0 1 8 0v3"/>'}</svg>`;
 
 /* ---------- starter lesson generator (local, clearly labelled) ---------- */
 function starterLesson(id) {
@@ -285,8 +279,7 @@ function blockStats(b) {
   const total = areas.reduce((s,a)=>s+a.topics.length,0);
   const learned = areas.reduce((s,a)=>s+a.topics.filter(t=>
     ["learned","video-created","approved","published"].includes(statusOf(t.id))).length,0);
-  const unlocked = areas.reduce((s,a)=>s+a.topics.filter(t=>isUnlocked(t.id)).length,0);
-  return { areas, total, learned, unlocked };
+  return { areas, total, learned };
 }
 function currentBlock() {
   const today = dstr(now());
@@ -295,13 +288,6 @@ function currentBlock() {
     if (st.learned < st.total && r && r.end >= today) return b;
   }
   return DATA.blocks[DATA.blocks.length-1];
-}
-function blockStatus(b) {
-  const st = blockStats(b), cur = currentBlock();
-  if (st.learned >= st.total) return ["done","Done"];
-  if (b.n === cur.n) return ["current","You are here"];
-  if (b.n === cur.n + 1) return ["next","Next"];
-  return ["future","Ahead"];
 }
 
 /* ---------- Home (landing) ---------- */
@@ -336,9 +322,9 @@ function renderHome() {
         Next lesson: <strong>${esc(nt.title)}</strong></p>
       <p class="muted small">${esc(na.short)} · Chapter ${nt.n} · ${datesLine(nid)}</p>
       <div class="progress-bar wide" role="progressbar" aria-valuenow="${cs.learned}" aria-valuemin="0" aria-valuemax="${cs.total}" aria-label="Current block progress"><i style="width:${(cs.learned/cs.total*100).toFixed(1)}%;${progressFill}"></i></div>
-      <p class="small muted">${c.learned} learned · ${c.unlocked} unlocked · ${c.locked} locked</p>
+      <p class="small muted">${c.learned} learned · ${c.open} lessons open · ${c.ready} full lessons ready</p>
       <div class="overview-actions">
-        <button class="btn primary" ${isUnlocked(nid)?`data-open-lesson="${nid}"`:`data-unlock="${nid}"`}>${isUnlocked(nid)?"Continue learning":"Unlock & start"}</button>
+        <button class="btn primary" data-open-lesson="${nid}">Continue learning</button>
         <button class="link-btn" data-goto="roadmap">Roadmap</button>
         <button class="link-btn" data-goto="subjects">Subjects</button>
         <button class="link-btn" data-goto="practice">Coding Practice</button>
@@ -377,13 +363,12 @@ function renderHome() {
   bindCommon($("#view-home"));
 }
 
-/* ---------- Roadmap (tree per subject) ---------- */
+/* ---------- Roadmap (subject list left, that subject's tree right) ---------- */
 function chapterState(t, currentId) {
   const s = statusOf(t.id);
   if (["learned","video-created","approved","published"].includes(s)) return ["done","Completed"];
   if (t.id === currentId) return ["current","You are here"];
-  if (isUnlocked(t.id)) return ["unlocked","Unlocked"];
-  return ["locked","Locked ahead"];
+  return ["open","Open"];
 }
 function renderRoadmap() {
   const cur = currentBlock();
@@ -391,97 +376,71 @@ function renderRoadmap() {
   const area = areaById[ui.roadmapSubject];
   const block = DATA.blocks[area.block-1];
   const st = areaStats(area);
-  const currentTopic = area.topics.find(t =>
-    !["learned","video-created","approved","published"].includes(statusOf(t.id)));
   const inCurrentBlock = cur.areas.includes(area.id);
+  const currentTopic = inCurrentBlock ? area.topics.find(t =>
+    !["learned","video-created","approved","published"].includes(statusOf(t.id))) : null;
 
-  const blockContext = DATA.blocks.map(b => {
-    const [cls] = blockStatus(b);
-    return `<button class="block-chip ${cls} ${b.n===area.block?"selected":""}" data-roadmap-block="${b.n}"
-      aria-label="Block ${b.n}: ${esc(b.title)}${cls==="current"?" — current pair":""}">
-      <span class="block-chip-n">${b.n}</span><span class="block-dots" aria-hidden="true">${b.areas.map(id=>`<i style="background:${subjectColor(id)}"></i>`).join("")}</span><span>${esc(b.title)}</span>
-      ${cls==="current"?'<span class="block-chip-here">now</span>':""}</button>`;
-  }).join("");
-
-  const selector = DATA.blocks.map(b => `
-    <div class="selector-pair ${b.n===cur.n?"current-pair":""}">
-      <span class="selector-block">Block ${b.n}${b.n===cur.n?" · now":b.n===cur.n+1?" · next":""}</span>
-      ${b.areas.map(id => { const a = areaById[id]; return `
-        <button class="subject-select ${a.id===area.id?"selected":""}" style="${subjectStyle(a)}"
-          data-roadmap-subject="${a.id}" aria-pressed="${a.id===area.id}">
-          <i style="background:${subjectColor(a)}"></i>${esc(a.short)}<span>${a.topics.length} chapters</span>
-        </button>`; }).join("")}
-    </div>`).join("");
+  const subjectList = DATA.areas.map(a => `
+    <button class="roadmap-subject ${a.id===area.id?"selected":""}" style="${subjectStyle(a)}"
+      data-roadmap-subject="${a.id}" aria-pressed="${a.id===area.id}">
+      <i style="background:${subjectColor(a)}" aria-hidden="true"></i>
+      <span class="grow">${esc(a.short)}</span><span class="roadmap-count">${a.topics.length}</span>
+    </button>`).join("");
 
   const nodes = area.topics.map((t, i) => {
     const [cls,label] = chapterState(t, currentTopic && currentTopic.id);
-    const badge = cls === "current" && !inCurrentBlock ? "Starts here" : label;
     const icon = cls === "done" ? "✓" : t.n;
     return `<div class="tree-row chapter-row ${i%2===0?"left":"right"} ${cls}">
       <div class="tree-node" aria-hidden="true"><span>${icon}</span></div>
       <button class="card tree-card chapter-card" style="${subjectStyle(area)}" data-roadmap-chapter="${t.id}"
-        aria-label="Chapter ${t.n}: ${esc(t.title)} — ${badge}. Open in Subjects">
-        <span class="block-meta"><span class="pill ${cls==="current"?"here":cls==="done"?"good":""}">${badge}</span>
+        aria-label="Chapter ${t.n}: ${esc(t.title)} — ${label}. Open in Subjects">
+        <span class="block-meta"><span class="pill ${cls==="current"?"here":cls==="done"?"good":""}">${label}</span>
           <span class="pill">Chapter ${t.n}</span><span class="pill">${stageOf(t)}</span>
-          ${hasFullLesson(t.id)?'<span class="pill good">Full lesson</span>':""}</span>
+          ${hasFullLesson(t.id)?'<span class="pill good">Full lesson</span>':'<span class="pill">Starter lesson</span>'}</span>
         <strong class="chapter-title">${esc(t.title)}</strong>
-        <span class="muted small">${datesLine(t.id)}${cls === "locked" ? " " + lockSvg(false) : ""}</span>
+        <span class="muted small">${datesLine(t.id)}</span>
       </button>
     </div>`;
   }).join("");
 
   $("#view-roadmap").innerHTML = `
-  <div class="page-head">
+  <div class="page-head compact roadmap-head">
     <p class="eyebrow">Roadmap</p>
-    <h1>One tree per subject</h1>
-    <p class="lede">You are on <strong>Block ${cur.n} · ${esc(cur.title)}</strong>. Pick a subject and follow its chapters from root to crown.</p>
+    <h1>Roadmap</h1>
   </div>
-
-  <div class="block-context" aria-label="Block order">${blockContext}</div>
-
-  <div class="card subject-selector">
-    <p class="eyebrow">Choose a subject</p>
-    <div class="selector-grid">${selector}</div>
-    <p class="muted small">Later, after the 396: ${DATA.laterAreas.map(l=>esc(l.name)).join(" · ")}.</p>
-  </div>
-
-  <div class="subject-tree-head" style="${subjectStyle(area)}">
-    <span class="swatch big" style="background:${subjectColor(area)}"></span>
-    <div>
-      <h2>${esc(area.name)}</h2>
-      <p class="muted">${esc(area.description)} Block ${area.block} · ${esc(block.title)} ·
-        ${st.learned}/${st.total} learned · ${st.locked} locked</p>
-      <div class="progress-bar wide" role="progressbar" aria-valuenow="${st.learned}" aria-valuemin="0"
-        aria-valuemax="${st.total}" aria-label="${esc(area.short)} progress">
-        <i style="width:${(st.learned/st.total*100).toFixed(1)}%"></i></div>
+  <div class="roadmap-layout">
+    <aside class="roadmap-subjects" aria-label="Subjects">
+      <p class="eyebrow roadmap-subjects-title">Subjects</p>
+      <div class="roadmap-subject-list">${subjectList}</div>
+      <p class="muted small roadmap-later">Later, after the 396: ${DATA.laterAreas.map(l=>esc(l.name)).join(" · ")}.</p>
+    </aside>
+    <div class="roadmap-tree-wrap">
+      <div class="subject-tree-head" style="${subjectStyle(area)}">
+        <span class="swatch big" style="background:${subjectColor(area)}"></span>
+        <div>
+          <h2>${esc(area.name)}</h2>
+          <p class="muted">${esc(area.description)}</p>
+          <p class="muted small">${st.total} chapters · all open · ${st.full} full lesson${st.full===1?"":"s"} ready · ${st.learned}/${st.total} learned</p>
+          <div class="progress-bar wide" role="progressbar" aria-valuenow="${st.learned}" aria-valuemin="0"
+            aria-valuemax="${st.total}" aria-label="${esc(area.short)} progress">
+            <i style="width:${(st.learned/st.total*100).toFixed(1)}%"></i></div>
+        </div>
+      </div>
+      <div class="tree subject-tree" style="${subjectStyle(area)}">
+        <div class="tree-start"><p><strong>Start</strong> · ${esc(area.short)} foundations</p></div>
+        ${nodes}
+        <div class="tree-destination subject-destination">
+          <p class="eyebrow">${esc(area.short)} destination</p>
+          <h2>${esc(block.goal)}</h2>
+          <p><strong>Exit check:</strong> ${esc(block.exit)}</p>
+        </div>
+      </div>
     </div>
-  </div>
-
-  <div class="tree subject-tree" style="${subjectStyle(area)}">
-    <div class="tree-start"><p><strong>Start</strong> · ${esc(area.short)} foundations</p></div>
-    ${nodes}
-    <div class="tree-destination subject-destination">
-      <p class="eyebrow">${esc(area.short)} destination</p>
-      <h2>${esc(block.goal)}</h2>
-      <p><strong>Exit check:</strong> ${esc(block.exit)}</p>
-      <p class="muted small">Then the next pair grows: ${area.block < DATA.blocks.length
-        ? esc(DATA.blocks[area.block].title) : "the later areas, then your own games"}.</p>
-    </div>
-  </div>
-
-  <div class="card rhythm-note">
-    <strong>Weekly rhythm:</strong> learn Mon/Wed/Fri videos the evening before at 20:00, create at 19:00.
-    Holiday pause 25 Dec 2026 – 1 Jan 2027. Tap any chapter node to open it in Subjects.
   </div>`;
   bindCommon($("#view-roadmap"));
   document.querySelectorAll("[data-roadmap-subject]").forEach(b=>b.addEventListener("click",()=>{
     ui.roadmapSubject = b.dataset.roadmapSubject; renderRoadmap();
-    $(".subject-tree-head")?.scrollIntoView({behavior:"smooth"});
-  }));
-  document.querySelectorAll("[data-roadmap-block]").forEach(b=>b.addEventListener("click",()=>{
-    ui.roadmapSubject = DATA.blocks[Number(b.dataset.roadmapBlock)-1].areas[0];
-    renderRoadmap();
-    $(".subject-tree-head")?.scrollIntoView({behavior:"smooth"});
+    if (window.innerWidth <= 920) $(".roadmap-tree-wrap")?.scrollIntoView({behavior:"smooth"});
   }));
   document.querySelectorAll("[data-roadmap-chapter]").forEach(b=>b.addEventListener("click",()=>{
     openTopic(b.dataset.roadmapChapter);
@@ -491,13 +450,12 @@ function renderRoadmap() {
 /* ---------- Subjects ---------- */
 function areaStats(a) {
   const learned = a.topics.filter(t=>["learned","video-created","approved","published"].includes(statusOf(t.id))).length;
-  const locked = a.topics.filter(t=>!isUnlocked(t.id)).length;
-  return { learned, locked, total:a.topics.length };
+  const full = a.topics.filter(t=>hasFullLesson(t.id)).length;
+  return { learned, full, total:a.topics.length };
 }
 function chapterCaption(t) {
   const sc = schedule[t.id];
-  if (!isUnlocked(t.id)) return `Locked · learn ${fmtShort(sc.learn)}`;
-  return `${STATUS_LABEL[statusOf(t.id)]} · video ${fmtShort(sc.video)}`;
+  return `${hasFullLesson(t.id) ? "Full lesson" : "Starter lesson"} · video ${fmtShort(sc.video)}`;
 }
 function renderSubjects() {
   const q = ui.query.trim().toLowerCase();
@@ -512,23 +470,18 @@ function renderSubjects() {
       <button class="area-btn ${expanded?"selected":""}" style="${subjectStyle(a)}" data-area="${a.id}" aria-expanded="${expanded}">
         <span class="swatch" style="background:${subjectColor(a)}"></span>
         <span class="grow"><span class="name">${esc(a.short)}</span>
-        <span class="meta">Block ${a.block} · ${st.learned}/${st.total} learned · ${st.locked} locked</span></span>
+        <span class="meta">${st.total} chapters · all open · ${st.learned}/${st.total} learned</span></span>
         <span class="chev" aria-hidden="true">›</span>
       </button>
       ${expanded ? `<ul class="topic-list">${topics.map(t=>`
         <li><button class="topic-row ${ui.selected===t.id?"current":""}" style="${subjectStyle(a)}" data-topic="${t.id}"
-          aria-label="${esc(t.title)} — ${isUnlocked(t.id)?"unlocked":"locked"}">
-          <span class="num">${t.n}</span>${lockSvg(isUnlocked(t.id))}
+          aria-label="${esc(t.title)} — open lesson">
+          <span class="num">${t.n}</span>
           <span class="grow"><span class="t">${esc(t.title)}</span><span class="cap">${esc(chapterCaption(t))}</span></span>
         </button></li>`).join("")}</ul>` : ""}
     </div>`;
   }).join("");
   $("#view-subjects").innerHTML = `
-  <div class="page-head compact">
-    <p class="eyebrow">Subjects</p>
-    <h1>Subjects & chapters</h1>
-    <p class="lede">Pick a subject on the left, read the chapter on the right. Locked chapters unlock at learn time — or unlock one early and a starter lesson is generated in this browser.</p>
-  </div>
   <button class="btn mobile-areas-btn" id="subjectsToggle" aria-expanded="${ui.showSubjects}">${ui.showSubjects?"Hide subjects":"Show subjects & chapters"}</button>
   <div class="subjects-layout">
     <aside class="subjects-pane ${ui.showSubjects?"show":""}" aria-label="Subjects and chapters">
@@ -556,20 +509,9 @@ function renderSubjects() {
   document.querySelectorAll("[data-topic]").forEach(b => b.addEventListener("click", () => openTopic(b.dataset.topic)));
   bindReader();
 }
-function openTopic(id) {
-  ui.selected = id; ui.expanded = topicArea[id].id; ui.showSubjects = false;
-  if (!isUnlocked(id)) { if (ui.view !== "subjects") go("subjects"); else renderSubjects(); return; }
-  openLesson(id);
-}
-function unlockTopic(id) {
-  state.unlocked[id] = dstr(now());
-  ensureLesson(id);
-  save();
-  openLesson(id);
-}
+function openTopic(id) { openLesson(id); }
 function openLesson(id) {
   ui.selected = id; ui.expanded = topicArea[id].id; ui.showSubjects = false;
-  if (!isUnlocked(id)) { go("subjects"); return; }
   ensureLesson(id);
   const h = state.history[id] || { first:dstr(now()), last:dstr(now()), count:0 };
   h.count++; h.last = dstr(now()); state.history[id] = h; state.lastOpened = id;
@@ -588,18 +530,6 @@ function practiceList(id, lesson) {
 }
 function renderReader(id) {
   const t = topicById[id], a = topicArea[id];
-  if (!isUnlocked(id)) {
-    return `<article class="card reader locked-hero" style="${subjectStyle(a)}">${tagBlock(a)}<div class="reader-inner">
-      <p class="big-lock-wrap">${lockSvg(false).replace('class="lock-ic','class="big-lock')}</p>
-      <p class="eyebrow">${esc(a.name)} · Chapter ${t.n} · ${stageOf(t)}</p>
-      <h2>${esc(t.title)}</h2>
-      <p class="muted reader-dates">${datesLine(id)}</p>
-      <p class="body">${hasFullLesson(id)
-        ? "The full lesson for this chapter is already written. It unlocks automatically at learn time — or unlock it now and it stays unlocked in this browser."
-        : "This chapter unlocks automatically at learn time. Unlock it early and a starter lesson is generated for you locally, in the same visual-first structure."}</p>
-      <p class="reader-cta"><button class="btn primary" data-unlock="${id}">Unlock now${hasFullLesson(id)?"":" & generate starter lesson"}</button></p>
-    </div></article>`;
-  }
   const lesson = ensureLesson(id);
   const tb = state.teachBack[id] || [];
   const answers = state.practiceAnswers[id] || [];
@@ -609,10 +539,17 @@ function renderReader(id) {
     ? lesson.interviewQuestions
     : [{ question: lesson.interviewQ, answer: lesson.interviewA, followUp: "" }];
   const practice = practiceList(id, lesson);
+  const sc = schedule[id];
+  const videoSchedule = sc.special
+    ? `<strong>Video created: ${fmtDay(sc.video)} · 19:00</strong>`
+    : `<strong>Video: ${fmtDay(sc.video)} · 19:00</strong><span>Learn: ${fmtDay(sc.learn)} · 20:00</span>`;
   return `<article class="card reader" style="${subjectStyle(a)}">${tagBlock(a)}<div class="reader-inner">
-    <p class="eyebrow">${esc(a.name)} · Chapter ${t.n} · ${stageOf(t)} · Block ${a.block}</p>
+    <div class="reader-head">
+      <p class="eyebrow">${esc(a.name)} · Chapter ${t.n} · ${stageOf(t)}</p>
+      <div class="lesson-schedule" aria-label="Video schedule">${videoSchedule}</div>
+    </div>
     <h2>${esc(t.title)}</h2>
-    <p class="muted reader-dates">${datesLine(id)} ${statusPill(id)}
+    <p class="muted reader-dates">${statusPill(id)}
       ${lesson.starter ? '<span class="pill">Starter lesson</span>' : '<span class="pill good">Full lesson</span>'}
       <button class="btn small" data-bookmark="${id}" aria-pressed="${!!state.bookmarks[id]}">${state.bookmarks[id]?"★ Bookmarked":"☆ Bookmark"}</button></p>
     ${lesson.starter ? `<div class="starter-banner"><strong>Starter lesson.</strong> Generated locally in your browser so you can learn now. A full lesson written with Jarvis replaces it when it syncs — your notes and answers stay put.</div>` : ""}
@@ -686,7 +623,7 @@ function renderReader(id) {
   </div></article>`;
 }
 function bindReader() {
-  const id = ui.selected; if (!id || !isUnlocked(id)) return;
+  const id = ui.selected; if (!id) return;
   document.querySelectorAll("[data-bookmark]").forEach(b=>b.addEventListener("click",()=>{
     state.bookmarks[id] = !state.bookmarks[id]; if (!state.bookmarks[id]) delete state.bookmarks[id];
     save(); renderSubjects();
@@ -783,8 +720,7 @@ function renderPractice() {
       <p class="eyebrow">${esc(task.area.name)} · Chapter ${task.topic.n} · ${esc(task.type)}</p>
       <h2>${esc(task.topic.title)}</h2>
       <p class="task-prompt">${esc(task.prompt)}</p>
-      <p class="muted small">From the lesson <button class="link-btn" data-open-lesson="${task.lessonId}">${esc(task.topic.title)}</button>
-        ${isUnlocked(task.lessonId)?"":"(locked — opening it shows the unlock option)"}</p>
+      <p class="muted small">From the lesson <button class="link-btn" data-open-lesson="${task.lessonId}">${esc(task.topic.title)}</button></p>
       ${task.hint ? `<details class="hint" ${p.hintShown?"open":""} data-hint-box><summary>Hint</summary><p>${esc(task.hint)}</p></details>` : ""}
       <label class="editor-label" for="practiceEditor">Your code / answer <span class="muted">(draft autosaves in this browser)</span></label>
       <textarea class="code-editor" id="practiceEditor" spellcheck="false"
@@ -922,7 +858,7 @@ function renderChannel() {
     <p class="eyebrow">Next video</p>
     <h2>${esc(vt.title)}</h2>
     <p class="muted">${esc(va.name)} · ${datesLine(vid)} · ${channelStatus(vid)}</p>
-    <p><button class="btn primary" ${isUnlocked(vid)?`data-open-lesson="${vid}"`:`data-unlock="${vid}"`}>${isUnlocked(vid)?"Open lesson":"Unlock & start"}</button></p>
+    <p><button class="btn primary" data-open-lesson="${vid}">Open lesson</button></p>
   </article>
   <div class="mirror-search">
     <label class="sr-only" for="channelSearch">Search videos</label>
@@ -1101,11 +1037,10 @@ function initTheme() {
 /* ---------- shared bindings / backup / init ---------- */
 function bindCommon(root) {
   root.querySelectorAll("[data-open-lesson]").forEach(b=>b.addEventListener("click",()=>openLesson(b.dataset.openLesson)));
-  root.querySelectorAll("[data-unlock]").forEach(b=>b.addEventListener("click",()=>unlockTopic(b.dataset.unlock)));
   root.querySelectorAll("[data-open-area]").forEach(b=>b.addEventListener("click",()=>{
     const a = areaById[b.dataset.openArea];
     ui.expanded = a.id; ui.query = "";
-    const first = a.topics.find(t=>isUnlocked(t.id)) || a.topics[0];
+    const first = a.topics[0];
     ui.selected = first.id;
     go("subjects");
   }));
