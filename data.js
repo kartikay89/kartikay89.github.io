@@ -6,7 +6,7 @@ window.LEARNING_DATA = {
    "id": "sql",
    "name": "SQL",
    "short": "SQL",
-   "color": "#1d4ed8",
+   "color": "#7c3aed",
    "block": 1,
    "description": "The language of tables — ask precise questions of data.",
    "topics": [
@@ -136,7 +136,7 @@ window.LEARNING_DATA = {
    "id": "python",
    "name": "Python for Data Engineering",
    "short": "Python",
-   "color": "#d97706",
+   "color": "#15803d",
    "block": 1,
    "description": "The language of pipelines — small, readable programs that move data.",
    "topics": [
@@ -246,7 +246,7 @@ window.LEARNING_DATA = {
    "id": "concepts",
    "name": "Data Engineering Concepts",
    "short": "Concepts",
-   "color": "#0f766e",
+   "color": "#2563eb",
    "block": 2,
    "description": "The map of the whole field, from what data is to senior trade-offs.",
    "topics": [
@@ -456,7 +456,7 @@ window.LEARNING_DATA = {
    "id": "pyspark",
    "name": "PySpark",
    "short": "PySpark",
-   "color": "#c2410c",
+   "color": "#b91c1c",
    "block": 2,
    "description": "Python at big-data scale — distributed DataFrames, calmly.",
    "topics": [
@@ -586,7 +586,7 @@ window.LEARNING_DATA = {
    "id": "dsa",
    "name": "Data Structures & Algorithms",
    "short": "DSA",
-   "color": "#6d28d9",
+   "color": "#4f46e5",
    "block": 3,
    "description": "Only the patterns data interviews actually ask, visually.",
    "topics": [
@@ -906,7 +906,7 @@ window.LEARNING_DATA = {
    "id": "system-design",
    "name": "System Design",
    "short": "System Design",
-   "color": "#0e7490",
+   "color": "#065f46",
    "block": 4,
    "description": "Design data systems out loud: requirements, scale, flow, trade-offs.",
    "topics": [
@@ -1036,7 +1036,7 @@ window.LEARNING_DATA = {
    "id": "coding-tasks",
    "name": "Coding Tasks",
    "short": "Coding Tasks",
-   "color": "#4d7c0f",
+   "color": "#9a3412",
    "block": 4,
    "description": "Hands-on builds: messy data in, trusted tables out.",
    "topics": [
@@ -1146,7 +1146,7 @@ window.LEARNING_DATA = {
    "id": "hadoop",
    "name": "Hadoop",
    "short": "Hadoop",
-   "color": "#92400e",
+   "color": "#b45309",
    "block": 5,
    "description": "How distributed storage and processing began — and why it still matters.",
    "topics": [
@@ -1326,7 +1326,7 @@ window.LEARNING_DATA = {
    "id": "databricks",
    "name": "Databricks, Delta & Iceberg",
    "short": "Databricks",
-   "color": "#b91c1c",
+   "color": "#dc2626",
    "block": 6,
    "description": "The modern lakehouse stack: Delta, Iceberg, catalogs and compute.",
    "topics": [
@@ -1386,7 +1386,7 @@ window.LEARNING_DATA = {
    "id": "dbt",
    "name": "dbt",
    "short": "dbt",
-   "color": "#ff694a",
+   "color": "#e11d48",
    "block": 6,
    "description": "Analytics engineering: models, tests and documentation as code.",
    "topics": [
@@ -1436,7 +1436,7 @@ window.LEARNING_DATA = {
    "id": "airflow",
    "name": "Airflow",
    "short": "Airflow",
-   "color": "#0369a1",
+   "color": "#0891b2",
    "block": 7,
    "description": "Orchestration: who runs the pipeline at 2 a.m., and in what order.",
    "topics": [
@@ -1486,7 +1486,7 @@ window.LEARNING_DATA = {
    "id": "azure",
    "name": "Azure Data Engineering",
    "short": "Azure",
-   "color": "#0078d4",
+   "color": "#0369a1",
    "block": 7,
    "description": "Cloud data services on Azure, from storage to pipelines.",
    "topics": [
@@ -1546,7 +1546,7 @@ window.LEARNING_DATA = {
    "id": "kafka",
    "name": "Kafka & Streaming",
    "short": "Kafka",
-   "color": "#475569",
+   "color": "#111827",
    "block": 8,
    "description": "Events that never stop: topics, partitions and consumers.",
    "topics": [
@@ -1606,7 +1606,7 @@ window.LEARNING_DATA = {
    "id": "production",
    "name": "Production, DataOps & Quality",
    "short": "Production",
-   "color": "#047857",
+   "color": "#0f766e",
    "block": 8,
    "description": "Running pipelines people can trust: quality, observability, DataOps.",
    "topics": [
@@ -1666,7 +1666,7 @@ window.LEARNING_DATA = {
    "id": "snowflake",
    "name": "Snowflake",
    "short": "Snowflake",
-   "color": "#38bdf8",
+   "color": "#0284c7",
    "block": 9,
    "description": "The cloud warehouse: compute, storage and cost control.",
    "topics": [
@@ -1776,7 +1776,7 @@ window.LEARNING_DATA = {
    "id": "game-dev",
    "name": "Game Development",
    "short": "Game Dev",
-   "color": "#22c55e",
+   "color": "#65a30d",
    "block": 10,
    "description": "Joy and build-once income: small games, finished and published.",
    "topics": [
@@ -1936,7 +1936,7 @@ window.LEARNING_DATA = {
    "id": "unity",
    "name": "Unity",
    "short": "Unity",
-   "color": "#525252",
+   "color": "#374151",
    "block": 11,
    "description": "Real 2D and 3D games with Unity and C#.",
    "topics": [
@@ -3279,6 +3279,779 @@ window.LEARNING_DATA = {
     "Which numbers would you state for latency, availability, storage, and consistency before choosing technology?"
    ],
    "videoVisual": "On a black dark-glass surface, a glowing counter showing 1,000,000 orders a day divides by 86,400 and settles into a calm pulse of about 12 order cards a second, including 101, 102, and 103. The pulse brightens and quickens to about 60 a second for peak load, then each card sends out ten softer read ripples while a storage bar grows from 1 GB a day to 365 GB a year. The voice points out that the average is small, but peak load, reads, and retention shape the design. No labels at the top, no dock, and no falling stars."
+  },
+  "kafka-1": {
+   "code": "events = [\n    {\"order_id\": 101, \"amount\": 1200, \"status\": \"completed\"},\n    {\"order_id\": 102, \"amount\": None, \"status\": \"pending\"},\n    {\"order_id\": 103, \"amount\": 45, \"status\": \"completed\"},\n]\norders_table = {}\nfor event in events:\n    orders_table[event[\"order_id\"]] = dict(event)\nprint(orders_table[102])\n# Later events replace the current row for the same order.",
+   "codeTitle": "events_vs_tables.py",
+   "commonMistakes": [
+    {
+     "fix": "A topic is an append-only log of events, while a table is current state. A compacted topic or materialised view bridges the two.",
+     "mistake": "Saying a Kafka topic is just a table because both contain records."
+    },
+    {
+     "fix": "Append a correction event instead, so both the original fact and the correction remain auditable.",
+     "mistake": "Editing or deleting an old event when its information turns out to be wrong."
+    },
+    {
+     "fix": "Keep the amount as NULL, flag the order as pending, and report completed revenue as 1245 from orders 101 and 103.",
+     "mistake": "Treating order 102 and its missing amount as zero when calculating revenue."
+    },
+    {
+     "fix": "The stream is unbounded, so use a window, a materialised view or a continuously updated result.",
+     "mistake": "Expecting a query over an event stream to finish like a query over a table."
+    }
+   ],
+   "deepDive": [
+    {
+     "body": "An event says that something happened, and it should not be edited after it is recorded. Order 101 completed for 1200 is one fact, order 102 arrived as pending with a missing amount is another, and order 103 completed for 45 is a third. Each event normally carries a key, such as order_id, a type, an event timestamp and a small payload describing the change.\n\nThe stream has no natural end because another order can always arrive. That makes events excellent for history, audit and replay, but awkward for a simple question about the present. A correction is also a new event, so the original fact and the later correction both remain visible.",
+     "diagram": {
+      "caption": "Each order arrives as a separate fact, and more can always follow.",
+      "kind": "stream",
+      "nodes": [
+       "Order 101 completed",
+       "Order 102 pending",
+       "Order 103 completed",
+       "Next event arrives"
+      ],
+      "title": "One Event At A Time"
+     },
+     "heading": "Facts Arrive Over Time"
+    },
+    {
+     "body": "A table answers what is true now by keeping a bounded set of rows that can be scanned or queried. In an orders table, order 101 has one completed row for 1200, order 102 has one pending row with a missing amount, and order 103 has one completed row for 45. The key, order_id, identifies which row each new fact belongs to.\n\nWhen order 102 changes, its row is updated rather than another current row being added. This makes present-state questions simple, such as listing pending orders, but the table alone no longer shows that order 102 was pending before. A warehouse table can also store one row per event, so the distinction is the meaning of each row, not the storage format.",
+     "diagram": {
+      "caption": "The table keeps the current row for orders 101, 102 and 103.",
+      "kind": "table",
+      "nodes": [
+       "Order 101 row",
+       "Order 102 row",
+       "Order 103 row",
+       "Query current state"
+      ],
+      "title": "Latest Row Per Order"
+     },
+     "heading": "Tables Show Current State"
+    },
+    {
+     "body": "A stream can be turned into a table by applying events in order and keeping the latest state for each key. Applying orders 101, 102 and 103 creates three rows, and applying a later event for order 102 would replace only that row. This process is called materialisation, and the resulting table is a materialised view of the stream.\n\nThe relationship also works in reverse because every insert, update or delete in a table can be emitted as a changelog event. In Kafka, a compacted topic can keep the latest value for each key, which makes it behave much like a table while remaining a stream. This duality is why streaming systems can rebuild state by replaying retained events.",
+     "diagram": {
+      "caption": "Applying events by order_id materialises the current orders table.",
+      "kind": "flow",
+      "nodes": [
+       "Append-only events",
+       "Apply by order_id",
+       "Materialised orders table",
+       "Changelog events"
+      ],
+      "title": "Stream Builds The Table"
+     },
+     "heading": "Stream And Table Duality"
+    },
+    {
+     "body": "Use a table when the question is about current state, such as which orders are pending now. The answer is order 102, and its missing amount warns you not to treat it as zero. Use the stream when the question is about sequence or history, such as whether order 102 was ever pending or when order 101 completed.\n\nAggregates sit between the two views because completed revenue so far is 1245 from orders 101 and 103. A stream processor maintains that total as state and updates it when relevant events arrive. A table can store the latest total for fast reading, but the events explain how the total was reached.",
+     "diagram": {
+      "caption": "Current questions suit tables, while history questions suit event replay.",
+      "kind": "flow",
+      "nodes": [
+       "Current state question",
+       "Query orders table",
+       "History question",
+       "Replay event stream"
+      ],
+      "title": "Match View To Question"
+     },
+     "heading": "Choosing Stream Or Table"
+    },
+    {
+     "body": "An endless stream cannot keep every event forever unless retention, storage cost and replay time are planned. Kafka topics therefore use time or size retention, while compaction keeps the latest value for each key for table-like topics. Ordering also matters, because applying an older order 102 event after a newer one could restore the wrong status.\n\nDuplicates and late events create further risk because the same completed event for order 103 might be delivered twice. Stable keys, event identifiers and idempotent updates help the materialised table reach the same result after retries. The design goal is not to choose one view forever, but to keep each view honest about time and completeness.",
+     "diagram": {
+      "caption": "Events for order 102 should be applied in their original order.",
+      "kind": "partition",
+      "nodes": [
+       "Order 102 event",
+       "Same key partition",
+       "Applied in order",
+       "Latest row kept"
+      ],
+      "title": "Same Key Stays Ordered"
+     },
+     "heading": "Production Trade-Offs And Failures"
+    }
+   ],
+   "diagram": {
+    "caption": "Orders arrive as events and settle into one current row each.",
+    "kind": "stream",
+    "nodes": [
+     "Order 101 placed",
+     "Order 102 pending",
+     "Order 103 placed",
+     "Current orders table"
+    ],
+    "title": "Events Become Current Table"
+   },
+   "example": "Order 101 arrives as a completed event for 1200, then order 102 arrives as pending with a missing amount, then order 103 arrives as completed for 45. The stream keeps all three arrivals in order, while the orders table holds three current rows that can be queried immediately. If order 102 later changes, a new event is appended and its table row changes, but the earlier pending event remains in history.",
+   "exercise": "Append a duplicate completed event for order 103 and rebuild the table, then print both lengths. Write one sentence explaining why the stream grew while the table still has three rows.",
+   "explanation": "An event is an immutable fact that something happened at a particular time, such as order 101 being completed for 1200. A table is a snapshot of current state, with one row describing what is known about order 101 now. Events keep arriving in an unbounded stream, so a table is usually built by applying those events in order and keeping the latest result. The stream preserves history and lets you rebuild state, while the table makes current questions fast and simple to answer. Choosing between them is therefore a choice between remembering every change and keeping only the latest view.",
+   "idea": "An event records what happened; a table shows what is true now.",
+   "interviewA": "An event stream is an append-only sequence of facts, such as order 101 completing for 1200 and order 102 arriving as pending. A table is the current state obtained by applying those events, usually with one latest row per key such as order_id. They are two views of the same information, because a stream can be materialised into a table and changes to a table can be emitted as a stream. I would keep events when history, replay or audit matters, and query a table when the question asks what is true now.",
+   "interviewQ": "What is the difference between an event stream and a table, and how are they related?",
+   "interviewQuestions": [
+    {
+     "answer": "An event stream is an append-only sequence of facts, such as order 101 completing for 1200 and order 102 arriving as pending. A table is the current state obtained by applying those events, usually with one latest row per key such as order_id. They are two views of the same information, because a stream can be materialised into a table and changes to a table can be emitted as a stream. I would keep events when history, replay or audit matters, and query a table when the question asks what is true now.",
+     "followUp": "How would you rebuild the table after losing it?",
+     "question": "What is the difference between an event stream and a table, and how are they related?"
+    },
+    {
+     "answer": "A table is bounded because it represents state at a chosen moment, even if that state keeps changing. An event stream is unbounded because new facts can arrive indefinitely and there is no final record to wait for. Querying a table can therefore finish over its current rows, while querying a stream needs a window, a materialised view or a continuously updated result. Orders 101, 102 and 103 form a complete table for now, but they do not close the order stream.",
+     "followUp": "What would a window change about that stream query?",
+     "question": "Why is a table bounded while an event stream is unbounded?"
+    },
+    {
+     "answer": "I would check whether events for order 102 are keyed by order_id so they stay ordered within a partition. I would compare event timestamps or version numbers to see whether an older pending event was applied after the newer update. I would also inspect retries and replays, because a consumer may have reprocessed an earlier offset. The fix is to apply updates idempotently and ignore stale versions for the same key.",
+     "followUp": "Why does Kafka ordering not solve this across different keys?",
+     "question": "A dashboard shows order 102 as pending again after a newer update for order 102 had already been applied. What would you check?"
+    },
+    {
+     "answer": "I would compact a topic when consumers mainly need the latest value per key, such as the current row for each order or customer. Compaction supports rebuilding current state without replaying every historical change, although older values may remain until compaction runs. I would retain the full history when audit, sequence analysis or replay with new logic matters. If both needs are strong, I would keep an event topic for history and a compacted topic or materialised table for current state.",
+     "followUp": "What does a tombstone record do in a compacted topic?",
+     "question": "When would you compact a Kafka topic, and when would you retain the full event history?"
+    },
+    {
+     "answer": "I would store one row per order_id, so a later event replaces the earlier row for that order. I would then filter the materialised rows by status rather than scanning every historical event. This keeps order 102 visible as pending while orders 101 and 103 remain completed.\n\n```python\norders_table = {}\nfor event in events:\n    orders_table[event[\"order_id\"]] = dict(event)\npending = [row for row in orders_table.values() if row[\"status\"] == \"pending\"]\nprint(pending)\n```",
+     "followUp": "How would you make that update safe under duplicate delivery?",
+     "question": "Given events for order 101 completed at 1200, order 102 pending with amount None, and order 103 completed at 45, write Python that builds the current table and prints pending orders."
+    },
+    {
+     "answer": "I would treat plan changes as events and materialise them into a customer table keyed by customer_id, giving one current plan per customer. I would keep clicks as an append-only event stream because their sequence and timing are the useful information. A stream processor could join each click to the current customer table to enrich it with the plan at processing time. Retention and privacy rules may differ, so clicks and profile state should not automatically share the same lifetime.",
+     "followUp": "What happens when a profile update arrives after clicks that needed it?",
+     "question": "A product team wants a customer's current plan and their click history. How would you model both?"
+    }
+   ],
+   "notice": [
+    "Notice order 102 stays pending with missing amount.",
+    "Notice events arrive one by one, without an end.",
+    "Notice the table keeps one row per order.",
+    "Notice completed orders 101 and 103 remain separate events."
+   ],
+   "picture": "Think of a bank statement feed and your current balance. Each payment is an event, while the balance is the table-like result after applying them.",
+   "practiceQuestions": [
+    {
+     "hint": "Use what happened versus what is true now.",
+     "modelAnswer": "The pending arrival of order 102 is an event, meaning a fact recorded at a point in time. The orders table holds the current row for order 102, showing pending status and a missing amount. A later change would be appended as a new event and would update that table row, while the original pending event would remain in the stream.",
+     "question": "Explain events versus tables in your own words, using order 102 as pending with a missing amount."
+    },
+    {
+     "hint": "Count appended arrivals separately from distinct keys.",
+     "modelAnswer": "The output is 4 3. The stream contains four arrivals because order 103 appears twice, but the table is keyed by order_id, so orders 101, 102 and 103 produce only three current rows.",
+     "question": "Predict the output:\n```python\nevents = [101, 102, 103, 103]\norders_table = {order_id: order_id for order_id in events}\nprint(len(events), len(orders_table))\n```"
+    },
+    {
+     "hint": "Filter on both status and a present amount.",
+     "modelAnswer": "```python\nrevenue = sum(\n    event[\"amount\"]\n    for event in events\n    if event[\"status\"] == \"completed\" and event[\"amount\"] is not None\n)\nprint(revenue)  # 1245\n```\nOnly orders 101 and 103 contribute, so completed revenue is 1245 and pending order 102 is excluded rather than treated as zero.",
+     "question": "Write Python that calculates completed revenue from events for order 101 at 1200 completed, order 102 with amount None pending, and order 103 at 45 completed."
+    },
+    {
+     "hint": "Compare how many distinct statuses there are with how many orders there are.",
+     "modelAnswer": "Keying by status creates only completed and pending entries, so order 103 overwrites order 101 under the completed key. The table should be keyed by the identity of the row: orders_table[event[\"order_id\"]] = event. That keeps one current row for each of orders 101, 102 and 103.",
+     "question": "Spot the bug: orders_table[event[\"status\"]] = event is used to build the current table from orders 101, 102 and 103. What goes wrong, and what is the fix?"
+    },
+    {
+     "hint": "Ask whether each question is about current state or history.",
+     "modelAnswer": "The current plan belongs in a materialised customer table with one row per customer, because the dashboard asks what is true now. Clicks belong in an append-only event stream, because analysis needs their sequence, timing and full history. Plan-change events can feed the table, and clicks can be enriched by joining them to that table.",
+     "question": "A team needs each customer's current plan for a dashboard and every click for later analysis. Which view should hold each kind of data, and why?"
+    },
+    {
+     "hint": "Separate counting arrivals from summing current completed rows.",
+     "modelAnswer": "Naively summing the completed events gives 1200 + 45 + 45 = 1290. Completed revenue should be 1245, because the duplicate delivery is the same order 103 event rather than a new order. Protect against it with stable event identifiers, deduplication, or idempotent materialisation keyed by order_id before aggregating current rows.",
+     "question": "The completed event for order 103 at 45 is delivered twice, alongside order 101 completed at 1200 and order 102 pending with a missing amount. What revenue does naively summing events give, what should completed revenue be, and how do you protect against this?"
+    }
+   ],
+   "teachBack": [
+    "How would you explain events versus tables using orders 101, 102 and 103?",
+    "How can a stream become a table, and how can a table become a stream?",
+    "When would you query current state, and when would you replay history?"
+   ],
+   "videoVisual": "On a black dark-glass background, three glowing order cards travel one by one along a horizontal stream, with order 102 pulsing amber because its amount is missing. Each card settles into a translucent table grid on the right, leaving one current row per order while faint copies continue moving in the stream behind it. The voice points out that the stream remembers arrivals, while the glowing table shows only what is true now."
+  },
+  "airflow-1": {
+   "code": "from datetime import datetime\nfrom airflow import DAG\nfrom airflow.operators.python import PythonOperator\n\ndef extract(): print(\"orders 101, 102, 103\")\ndef clean(): print(\"keep completed: 101, 103\")\ndef load(): print(\"revenue = 1200 + 45 = 1245\")\n\nwith DAG(\"orders_daily\", start_date=datetime(2026, 1, 1), schedule=\"@daily\", catchup=False) as dag:\n    extract_task = PythonOperator(task_id=\"extract\", python_callable=extract)\n    clean_task = PythonOperator(task_id=\"clean\", python_callable=clean, retries=2)\n    load_task = PythonOperator(task_id=\"load\", python_callable=load)\n    extract_task >> clean_task >> load_task",
+   "codeTitle": "orders_orchestration.py",
+   "commonMistakes": [
+    {
+     "fix": "State the dependency directly, so cleaning starts only after the extract succeeds, however long that takes.",
+     "mistake": "Treating a time gap between cron jobs as a real dependency."
+    },
+    {
+     "fix": "Keep cron for a single low-risk job with no downstream users, and orchestrate when coordination and failure cost grow.",
+     "mistake": "Putting every tiny independent script into Airflow because cron feels old-fashioned."
+    },
+    {
+     "fix": "Make the task idempotent, for example by replacing one date partition, so a retry cannot double-count revenue 1245.",
+     "mistake": "Adding retries to a load that appends rows every time it runs."
+    },
+    {
+     "fix": "Add explicit quality checks for status and missing amounts, because orchestration controls execution, not correctness.",
+     "mistake": "Assuming the orchestrator will fix bad data such as the missing amount on order 102."
+    }
+   ],
+   "deepDive": [
+    {
+     "body": "Cron is a clock on one machine. At 02:00 it starts a command, and then its job is done. It does not know what the command reads, what it writes, or whether yesterday's run finished. For one small script that copies orders 101 and 103 into a report, that simple promise can be perfectly fine.\n\nTrouble begins when the clock becomes the whole plan. A 02:00 extract, a 02:30 clean and a 03:00 load look ordered on paper, yet each job only trusts that time has passed. If the extract is slow, the clean step may read half a file and quietly miss order 103, while every cron entry still looks correct.",
+     "diagram": {
+      "caption": "Each job trusts the time, even when the extract is still running.",
+      "kind": "flow",
+      "nodes": [
+       "02:00 extract",
+       "02:30 clean",
+       "03:00 load",
+       "Slow extract ignored"
+      ],
+      "title": "Clock Only Plan"
+     },
+     "heading": "What Cron Actually Does"
+    },
+    {
+     "body": "Orchestration starts from dependencies, not from times. It says the load may run only after the clean step succeeds, and the clean step may run only after the extract succeeds. That chain is drawn as a graph, so a reader can see why revenue waits for valid orders and why order 102, still pending with a missing amount, must not be counted yet.\n\nThis also allows safe parallel work. Customers and clicks can load side by side because neither depends on the other, while the final join waits for both. With cron, people often add generous gaps between jobs, which wastes time on quiet days and still fails on the one busy day that matters.",
+     "diagram": {
+      "caption": "Customers and clicks run in parallel, and the join waits for both.",
+      "kind": "join",
+      "nodes": [
+       "Load customers",
+       "Load clicks",
+       "Join both sources",
+       "Publish revenue"
+      ],
+      "title": "Dependencies Drawn Clearly"
+     },
+     "heading": "Dependencies Cron Cannot See"
+    },
+    {
+     "body": "In production, failure is normal rather than rare. A network drops, a source table arrives late, or order 102 gains an amount after an earlier attempt. An orchestrator records each task state, retries a failed task a set number of times, and can alert a person only when those retries are exhausted.\n\nCron usually leaves this to shell scripts and scattered log files. Someone must notice the failure, work out which downstream jobs already ran on bad data, and restart the right piece by hand. The cost is not only delay, but doubt about whether the published revenue of 1245 from orders 101 and 103 can be trusted.",
+     "diagram": {
+      "caption": "A failed clean task retries and blocks the load instead of hiding.",
+      "kind": "quality",
+      "nodes": [
+       "Clean task fails",
+       "Retry task twice",
+       "Alert on failure",
+       "Load stays blocked"
+      ],
+      "title": "Failure Stays Visible"
+     },
+     "heading": "Failure, Retries And Alerts"
+    },
+    {
+     "body": "Data pipelines often need to rerun the past. A bug may have dropped order 103 last Tuesday, or a corrected amount may arrive for a date already published. Orchestration gives each run a logical date and a visible history, so the team can backfill that date without pretending today is Tuesday.\n\nThat history also answers ordinary questions quickly. Which run produced this table, how long did cleaning take, and did the quality check pass before loading? With cron, those answers hide across machines and log files, and a careful audit can take longer than fixing the original problem.",
+     "diagram": {
+      "caption": "History shows the failed Tuesday run, so only that date is rerun.",
+      "kind": "table",
+      "nodes": [
+       "Tuesday run failed",
+       "Fix cleaning bug",
+       "Backfill Tuesday only",
+       "Revenue corrected"
+      ],
+      "title": "Backfill One Date"
+     },
+     "heading": "Backfill And History Matter"
+    },
+    {
+     "body": "Orchestration is not free, and cron is not foolish. Airflow needs a scheduler, a metadata database, workers, upgrades and people who understand them. For a single nightly housekeeping script with no downstream users, that machinery may cost more attention than the script itself ever saves.\n\nThe balance changes as dependencies, owners and deadlines grow. Once several jobs must agree on order, retries, backfills and alerts, orchestration pays for itself in calm, predictable mornings. A senior answer names that threshold plainly, rather than treating Airflow as a badge every pipeline must wear.",
+     "diagram": {
+      "caption": "Airflow adds moving parts, so the control must earn its keep.",
+      "kind": "cluster",
+      "nodes": [
+       "Scheduler watches tasks",
+       "Database stores history",
+       "Workers run tasks",
+       "Team owns upgrades"
+      ],
+      "title": "Cost Versus Control"
+     },
+     "heading": "When Cron Is Still Enough"
+    }
+   ],
+   "diagram": {
+    "caption": "Cleaning and loading wait for success, so pending order 102 never reaches revenue.",
+    "kind": "flow",
+    "nodes": [
+     "Extract orders",
+     "Clean orders",
+     "Check order 102",
+     "Load revenue 1245"
+    ],
+    "title": "Cron Versus Orchestration"
+   },
+   "example": "At 02:00 cron starts an extract, at 02:30 it starts cleaning, and at 03:00 it loads revenue even if the extract is still running. With orchestration, cleaning waits for the extract to succeed, order 102 stays out because it is pending with a missing amount, and orders 101 and 103 load as revenue 1245. If cleaning fails, the load stays blocked and the failed task can retry instead of publishing a partial total.",
+   "exercise": "Write three cron lines for extract, clean and load, then redraw them as arrows showing the real dependencies. Mark where a retry and an alert belong, and note what happens to order 102 at each stage.",
+   "explanation": "Orchestration is the layer that decides which data tasks run, in what order, and what happens when one fails. Cron only starts a command at a set time, so it cannot check that an extract finished before cleaning begins. An orchestrator such as Airflow stores dependencies, task states, retries and run history in one visible place. That visibility makes backfills, alerts and safe parallel work much easier to reason about. The trade-off is extra machinery to run and learn, which is worthwhile once several dependent jobs support real users.",
+   "idea": "Cron starts jobs by time; orchestration runs them by dependency, state and recovery rules.",
+   "interviewA": "Cron only triggers by time, so it cannot enforce dependencies, track task state, retry a failed step or backfill a logical date safely. Orchestration makes those rules explicit and visible, which matters once downstream users trust the output. I would still use cron for one independent, low-risk script with no downstream dependency. The choice depends on failure cost and coordination needs, not on fashion.",
+   "interviewQ": "Why is cron not enough for a production data pipeline, and when would you still use it?",
+   "interviewQuestions": [
+    {
+     "answer": "Cron only triggers by time, so it cannot enforce dependencies, track task state, retry a failed step or backfill a logical date safely. Orchestration makes those rules explicit and visible, which matters once downstream users trust the output. I would still use cron for one independent, low-risk script with no downstream dependency. The choice depends on failure cost and coordination needs, not on fashion.",
+     "followUp": "How would you decide that a growing cron setup has crossed the line into needing orchestration?",
+     "question": "Why is cron not enough for a production data pipeline, and when would you still use it?"
+    },
+    {
+     "answer": "The graph can run the customers and clicks tasks side by side because neither depends on the other. The join or revenue task lists both as upstream dependencies, so it waits for both successes rather than a guessed time. This saves idle gaps on quiet days and stays safe on slow days. Cron can only imitate this with fixed times and extra checking scripts.",
+     "followUp": "What should happen if clicks succeed but customers fail after all retries?",
+     "question": "How does orchestration help when customers and clicks can load in parallel, but revenue needs both?"
+    },
+    {
+     "answer": "The total suggests only order 101 loaded, so I would check whether cleaning ran before the extract had written order 103. Under cron that means hunting timestamps and logs across separate jobs. In Airflow I would open the run graph, inspect task states, durations and logs in one place, and see whether a dependency was missing or a task read a partial file. Then I would fix the dependency or the read logic and rerun the affected date.",
+     "followUp": "How would you stop a partial file from being read even when the dependency looks correct?",
+     "question": "Revenue shows 1200 instead of 1245, and order 103 is missing. How would you debug this under cron versus Airflow?"
+    },
+    {
+     "answer": "The scheduler, metadata database and workers become shared infrastructure that needs capacity planning, monitoring and upgrades. Too many retries and alerts can create noise, so teams need sensible retry limits, alert ownership and clear service levels. Tasks must also be idempotent, because retries and backfills are normal rather than exceptional. Good naming, ownership and testing matter as much as the tool itself.",
+     "followUp": "How would you prevent one team's heavy backfill from starving everyone else's daily runs?",
+     "question": "What production problems appear as orchestration grows to hundreds of pipelines?"
+    },
+    {
+     "answer": "The arrows state that each task waits for the previous task to succeed. Setting retries on the clean task lets a brief failure recover without running the load on bad data. The load stays blocked until cleaning eventually succeeds or the retries run out.\n```python\nextract_task = PythonOperator(task_id=\"extract\", python_callable=extract)\nclean_task = PythonOperator(task_id=\"clean\", python_callable=clean, retries=2)\nload_task = PythonOperator(task_id=\"load\", python_callable=load)\nextract_task >> clean_task >> load_task\n```",
+     "followUp": "Why must the load task be idempotent before you trust those retries?",
+     "question": "Write a small Airflow dependency chain for extract, clean and load, with two retries on clean."
+    },
+    {
+     "answer": "Each run carries a logical date, so Tuesday's run can be identified and backfilled after the bug is fixed. The graph shows exactly which tasks rerun and whether the quality checks pass. Because the load replaces Tuesday's partition rather than appending blindly, revenue returns to 1245 without duplicating order 101. The run history also gives auditors a clear record of what changed.",
+     "followUp": "What would you check before backfilling a whole month rather than one day?",
+     "question": "A bug dropped order 103 last Tuesday. How does orchestration make the repair safer?"
+    }
+   ],
+   "notice": [
+    "Notice cleaning waits for extract success, not 02:30.",
+    "Notice order 102 is checked before loading.",
+    "Notice revenue 1245 comes from orders 101 and 103."
+   ],
+   "picture": "Think of cron as an alarm clock and orchestration as a conductor with a score. The alarm wakes everyone at once, while the conductor cues each section only when the previous one is ready.",
+   "practiceQuestions": [
+    {
+     "hint": "Think about a clock on one side and a graph with memory on the other.",
+     "modelAnswer": "Cron knows only the time at which to start a command. An orchestrator also knows dependencies between tasks, the state of each task, retry rules, alerts and the history of past runs. That extra knowledge lets it block downstream work after a failure and rerun a chosen date safely.",
+     "question": "In your own words, what does cron know, and what does an orchestrator know that cron does not?"
+    },
+    {
+     "hint": "Add only the completed orders that cleaning actually saw.",
+     "modelAnswer": "Revenue 1200 is loaded, because cleaning started by the clock rather than after extract success. Order 103 was not yet visible, so its 45 was missed and the correct total of 1245 was not published. A dependency from extract to clean would have prevented the partial read.",
+     "question": "Cron runs extract at 02:00, clean at 02:30 and load at 03:00. The extract is slow, so cleaning sees only order 101 (1200, completed) and misses order 103 (45, completed). What revenue is loaded, and why?"
+    },
+    {
+     "hint": "Create three PythonOperator tasks, then join them with the >> operator.",
+     "modelAnswer": "```python\nextract_task = PythonOperator(task_id=\"extract\", python_callable=extract)\nclean_task = PythonOperator(task_id=\"clean\", python_callable=clean, retries=2)\nload_task = PythonOperator(task_id=\"load\", python_callable=load)\nextract_task >> clean_task >> load_task\n```\nThe arrows enforce the order, and retries apply only to the clean task.",
+     "question": "Write the Airflow lines that make clean wait for extract and load wait for clean, with retries=2 on clean. Assume extract, clean and load are Python functions."
+    },
+    {
+     "hint": "Read each arrow as 'must succeed before'.",
+     "modelAnswer": "The dependencies are reversed, so load must succeed before clean, and clean before extract. The chain should be extract_task >> clean_task >> load_task. As written, the load can publish stale or empty revenue before any new orders are extracted.",
+     "question": "Spot the bug: a DAG ends with load_task >> clean_task >> extract_task, yet the team expects extract to run before clean and load. What is wrong?"
+    },
+    {
+     "hint": "Think logical date, backfill and replacing one partition rather than appending.",
+     "modelAnswer": "Fix the cleaning bug, then backfill Tuesday's logical date so extract, clean, quality checks and load rerun for that date only. The load should replace Tuesday's partition idempotently, restoring revenue to 1245 from orders 101 and 103 without duplicating order 101. Check the run history and quality results before telling users the figure is corrected.",
+     "question": "A cleaning bug dropped order 103 (45, completed) last Tuesday, and Tuesday's revenue was published as 1200. Describe a safe repair using orchestration."
+    },
+    {
+     "hint": "Separate 'did tasks run in order' from 'did the logic accept valid rows'.",
+     "modelAnswer": "No, it is mainly a data logic and quality failure, because orchestration controlled execution but the rules allowed a pending order with a missing amount into revenue. The clean or quality task should exclude or quarantine order 102 and check for missing amounts. Correct revenue is 1200 + 45 = 1245.",
+     "question": "Orders are 101 (1200, completed), 102 (amount missing, pending) and 103 (45, completed). The pipeline runs in the right order, but revenue is wrong because order 102 was included. Is this an orchestration failure?"
+    }
+   ],
+   "teachBack": [
+    "Why does a time gap between cron jobs fail to guarantee the right order?",
+    "Which problems do dependencies, retries, alerts and backfills each solve?",
+    "When is cron still the sensible choice, and what does Airflow cost you?"
+   ],
+   "videoVisual": "On a black background, three dark-glass cards for extract, clean and load sit in a row, each rimmed with a soft white glow. A thin clock ring pulses above the cards and tries to light them by time, so the load card glows while the extract card is still filling and the revenue figure flickers at 1200. The clock ring then fades, glowing arrows draw themselves between the cards, and each card lights only after the previous one turns green, with order 102 held in a dim amber outline. When the clean card flashes red, its arrow pulses twice for retries and the load card stays dark, until the clean card recovers and revenue 1245 glows calmly at the end."
+  },
+  "pyspark-4": {
+   "code": "from pyspark.sql import SparkSession\nfrom pyspark.sql.types import DecimalType, IntegerType, StringType, StructField, StructType\n\nspark = SparkSession.builder.appName('read-orders').getOrCreate()\nschema = StructType([\n    StructField('order_id', IntegerType(), False),\n    StructField('amount', DecimalType(10, 2), True),\n    StructField('status', StringType(), True),\n])\norders = (spark.read.schema(schema)\n          .option('header', True).csv('data/orders.csv'))\nclicks = spark.read.json('data/clicks.json')\norders.show()\nclicks.printSchema()",
+   "codeTitle": "read_csv_json.py",
+   "commonMistakes": [
+    {
+     "fix": "Define an explicit schema so types stay stable when later files contain decimals, blanks, or new patterns. Keep inference for quick investigation only.",
+     "mistake": "Using inferSchema in production because it worked during exploration."
+    },
+    {
+     "fix": "Inspect the raw file and set header, delimiter, quote, and nullValue explicitly. A semicolon file read as commas often becomes one wide text column.",
+     "mistake": "Assuming every CSV has a header and uses commas as the delimiter."
+    },
+    {
+     "fix": "Keep order 102 with a null amount, because missing and zero mean different things. Decide deliberately how nulls should affect totals and reports.",
+     "mistake": "Treating a missing amount as zero or dropping the whole row."
+    },
+    {
+     "fix": "Use multiline for records spanning several lines, or ask the producer for one complete JSON object per line. Check for corrupt-record columns after reading.",
+     "mistake": "Reading a pretty-printed JSON array as if it were JSON Lines."
+    }
+   ],
+   "deepDive": [
+    {
+     "body": "CSV stores a table as plain text, with one row on each line and commas separating the columns. Order 101 might appear as `101,1200,completed`, while order 102 becomes `102,,pending` because its amount is missing. A header line can name those columns, so Spark knows the first value is the order identifier and the second is the amount.\n\nSpark reads the file and turns each line into a row, but CSV itself does not record whether 1200 is text, an integer, or a decimal. That weakness makes CSV easy to inspect and share, yet fragile when commas, quotes, line breaks, or empty values appear inside fields. A clear schema gives the simple format a reliable meaning.",
+     "diagram": {
+      "caption": "Each text line becomes a row, and order 102 keeps an empty amount.",
+      "kind": "table",
+      "nodes": [
+       "101, 1200, completed",
+       "102, , pending",
+       "Header names columns",
+       "Typed rows"
+      ],
+      "title": "CSV Lines Become Rows"
+     },
+     "heading": "CSV Is Plain Text Rows"
+    },
+    {
+     "body": "JSON stores named values, so order 103 can carry its fields as `{\"order_id\": 103, \"amount\": 45, \"status\": \"completed\"}`. Unlike a CSV line, the names travel with every record, and values can be numbers, text, booleans, nulls, arrays, or nested objects. A click event might contain a customer object and a list of viewed products inside one record.\n\nSpark normally expects one complete JSON object on each line, often called JSON Lines or NDJSON. A pretty-printed file containing one large array needs the multiline option, because a single record then spans several lines. JSON is flexible for events and application data, although repeated field names make files larger and schemas less tidy.",
+     "diagram": {
+      "caption": "Named fields can hold nested customers and lists of click events.",
+      "kind": "structure",
+      "nodes": [
+       "Order 103 object",
+       "Named fields",
+       "Nested customer",
+       "Click events list"
+      ],
+      "title": "JSON Keeps Field Names"
+     },
+     "heading": "JSON Carries Named Nested Values"
+    },
+    {
+     "body": "Inferring a schema means Spark samples or scans data and guesses each column type. That is convenient while exploring, but a file containing only orders 101 and 103 could make amount look like an integer, while a later file may contain 45.50 or an empty value. Guesses can also change between runs, quietly breaking downstream calculations and joins.\n\nAn explicit schema states that order_id is an integer, amount is a decimal or double, and status is a string before reading begins. Order 102 then keeps a null amount rather than becoming zero or text, which preserves an important business distinction. Explicit schemas also avoid an extra inference pass and make failures easier to explain.",
+     "diagram": {
+      "caption": "An explicit schema keeps types stable and preserves order 102 as null.",
+      "kind": "quality",
+      "nodes": [
+       "Guessed amount type",
+       "Explicit schema",
+       "Order 102 null",
+       "Stable DataFrame"
+      ],
+      "title": "Schema Prevents Guessing"
+     },
+     "heading": "Schema Stops Silent Guessing"
+    },
+    {
+     "body": "Reader options describe details that the file cannot state clearly. For CSV, header says whether names are present, delimiter changes the separator, quote handles commas inside text, and nullValue defines which marker means missing. Timestamp and date formats also matter when values such as 13/12/2026 could otherwise be read in the wrong order.\n\nThe mode option decides what happens to malformed records. PERMISSIVE keeps bad fields as null where possible, DROPMALFORMED removes broken rows, and FAILFAST stops the job so somebody can inspect the source. For orders, silently dropping order 102 would hide a pending sale, so production jobs often capture corrupt records for investigation instead.",
+     "diagram": {
+      "caption": "Reader options decide whether messy records are kept, dropped, or investigated.",
+      "kind": "quality",
+      "nodes": [
+       "Messy raw record",
+       "Reader options",
+       "Mode decision",
+       "Kept or quarantined"
+      ],
+      "title": "Handling Bad Records"
+     },
+     "heading": "Options Handle Messy Files"
+    },
+    {
+     "body": "Spark can read many CSV or JSON files in parallel when they sit in a folder, splitting work across executors. That works well for landing raw extracts, especially when file names or folders carry dates and each delivery is kept unchanged. Small files are a common problem, though, because thousands of tiny tasks create overhead before useful work begins.\n\nCSV and JSON are useful arrival formats, but neither is ideal for repeated analytical queries. They are row-based, weakly typed or verbose, and usually need parsing on every read. A common pattern is to validate the raw files, then write trusted data as Parquet for faster, typed, column-based processing.",
+     "diagram": {
+      "caption": "Raw text is validated once, then stored for faster repeated queries.",
+      "kind": "flow",
+      "nodes": [
+       "Raw CSV JSON",
+       "Validate and type",
+       "Parquet trusted data",
+       "Fast repeated queries"
+      ],
+      "title": "From Landing To Parquet"
+     },
+     "heading": "Reading Well At Scale"
+    }
+   ],
+   "diagram": {
+    "caption": "See two text formats become one typed table of orders.",
+    "kind": "formats",
+    "nodes": [
+     "orders.csv lines",
+     "orders.json objects",
+     "Spark reader",
+     "Typed DataFrame"
+    ],
+    "title": "CSV JSON To Rows"
+   },
+   "example": "Suppose orders.csv contains 101 with amount 1200 and status completed, 102 with a blank amount and status pending, and 103 with amount 45 and status completed. Reading it with a header and an explicit schema produces three rows, with order 102 keeping a null amount rather than becoming zero. The same three orders as JSON lines produce the same DataFrame, except each record already carries its field names.",
+   "exercise": "In 5-10 minutes, create orders.csv and orders.json with orders 101, 102, and 103, then read both using the same explicit schema. Compare show() and printSchema() for each result and note what happens to order 102's missing amount.",
+   "explanation": "Reading CSV and JSON in PySpark means turning plain-text files into a DataFrame with named rows and columns. CSV gives one record per line with values separated by a delimiter, while JSON gives named fields and can hold nested objects and arrays. The reader needs options for details such as headers, delimiters, multiline records, and missing values, plus a schema that states the intended types. Without that guidance, Spark may guess types, turn bad values into nulls, or drop records without making the loss obvious. These formats are excellent for receiving data from other systems, but their weak typing and repeated parsing make them a poor home for repeated analysis.",
+   "idea": "PySpark turns CSV lines and JSON objects into typed DataFrame rows, but only a clear schema and reader options make that translation trustworthy.",
+   "interviewA": "I would treat both as untrusted landing formats and define the schema and reader options explicitly, including the header, delimiter, null marker, and whether JSON records span multiple lines. I would also choose a deliberate mode for malformed records and capture corrupt input rather than silently losing rows such as pending order 102. After validating counts, nulls, and key fields, I would write trusted data to Parquet for repeated use. That keeps ingestion flexible while giving downstream jobs stable types and faster reads.",
+   "interviewQ": "How would you read CSV and JSON reliably in production PySpark, rather than relying on defaults?",
+   "interviewQuestions": [
+    {
+     "answer": "I would define the schema and reader options explicitly, including the header, delimiter, null marker, and whether JSON records span multiple lines. I would choose a deliberate mode for malformed records and capture corrupt input rather than silently losing pending order 102. After validating counts, nulls, and key fields, I would write trusted data to Parquet. That keeps ingestion flexible while giving downstream jobs stable types and faster reads.",
+     "followUp": "How would you prove that no records were lost during ingestion?",
+     "question": "How would you read CSV and JSON reliably in production PySpark, rather than relying on defaults?"
+    },
+    {
+     "answer": "CSV suits flat, tabular extracts where every row has the same columns, such as the three orders with an identifier, amount, and status. JSON suits events and application data where fields may be nested, optional, or contain arrays, such as clicks with a customer object. CSV is compact and simple but carries no types or field names in each row. JSON is self-describing but verbose, and both usually need conversion before repeated analytical use.",
+     "followUp": "What would you do if a supposedly flat CSV started containing nested address data?",
+     "question": "When would you choose CSV, and when would you choose JSON, for data arriving into Spark?"
+    },
+    {
+     "answer": "I would inspect the raw file before changing the schema, checking whether it is JSON Lines, a pretty-printed array, truncated, or compressed unexpectedly. If one record spans several lines, I would enable multiline or have the producer emit one object per line. I would also compare the expected field names and types with a small sample read in permissive mode. Once the shape is clear, I would apply an explicit schema and add checks for corrupt records.",
+     "followUp": "Why can multiline JSON reduce parallelism on a very large file?",
+     "question": "A JSON read returns mostly nulls and a corrupt-record column. How do you debug it?"
+    },
+    {
+     "answer": "Spark is spending much of its time listing files, scheduling tasks, and opening tiny inputs rather than processing useful data. I would check file sizes, compression, and whether the source can deliver fewer, larger files. For the landing layer, I would compact validated data into reasonably sized Parquet files, using repartitioning where needed. I would avoid a blind coalesce to one partition, because that can create a bottleneck and memory pressure.",
+     "followUp": "How would you choose a sensible target file size for the compacted output?",
+     "question": "A folder contains 20,000 tiny JSON files and the read is slow. What is happening, and what would you change?"
+    },
+    {
+     "answer": "Define the schema before reading so amount stays decimal and NA becomes null. Set the header, delimiter, and null marker explicitly rather than trusting defaults. Then validate the row count and null amounts before using the data.\n```python\nschema = StructType([\n    StructField('order_id', IntegerType(), False),\n    StructField('amount', DecimalType(10, 2), True),\n    StructField('status', StringType(), True),\n])\norders = (spark.read.schema(schema)\n    .option('header', True)\n    .option('delimiter', ';')\n    .option('nullValue', 'NA')\n    .csv('data/orders.csv'))\n```",
+     "followUp": "What changes if the amount column contains values such as 1,200.50 with a thousands separator?",
+     "question": "Write PySpark code to read a semicolon-delimited CSV with a header, where NA means a missing amount."
+    },
+    {
+     "answer": "I would read it with an explicit schema that describes the customer structure and the array element type. Then I would select customer.id as a flat column and use explode on items when each item needs its own row. I would keep the original event identifier on every exploded row so the result can be traced back. If empty arrays matter, I would use explode_outer so those clicks are not silently lost.",
+     "followUp": "When would you keep items as an array instead of exploding it?",
+     "question": "Click JSON contains a nested customer object and an items array. How do you make it analysable?"
+    }
+   ],
+   "notice": [
+    "Notice order 102 keeps a missing amount.",
+    "Notice both files feed one Spark reader.",
+    "Notice the DataFrame carries named, typed columns.",
+    "Notice raw text becomes rows for analysis."
+   ],
+   "picture": "Picture CSV as a neat notebook page where position gives each value its meaning. Picture JSON as labelled parcels, where every value carries its name and smaller parcels can sit inside.",
+   "practiceQuestions": [
+    {
+     "hint": "Think about where the field names live and what an empty amount looks like in each format.",
+     "modelAnswer": "CSV stores each order as one line of separated values, such as 101,1200,completed and 102,,pending, with meaning coming from column position and possibly a header. JSON stores named fields in each record, such as order_id, amount, and status, and can also hold nested objects and arrays. Neither format should be trusted to define production types by itself, so Spark still needs an explicit schema.",
+     "question": "In your own words, explain the difference between CSV and JSON using orders 101, 102, and 103."
+    },
+    {
+     "hint": "Ask whether missing means the same thing as a real amount of zero.",
+     "modelAnswer": "Order 102 shows null for amount. The empty field means the amount is missing, not zero, and the explicit decimal schema allows that column to be nullable. Orders 101 and 103 show 1200.00 and 45.00, while their statuses remain completed and order 102 remains pending.",
+     "question": "A CSV has a header and rows 101,1200,completed, 102,,pending, and 103,45,completed. It is read with amount as DecimalType(10, 2). What does order 102 show for amount, and why?"
+    },
+    {
+     "hint": "Use spark.read.json, then filter on the status column before selecting.",
+     "modelAnswer": "```python\norders = spark.read.json('data/orders.json')\ncompleted = (orders\n    .filter(orders.status == 'completed')\n    .select('order_id', 'amount'))\ncompleted.show()\n```\nWith the running example, this returns order 101 with amount 1200 and order 103 with amount 45. Order 102 is excluded because it is pending.",
+     "question": "Write PySpark code to read data/orders.json as JSON Lines and select order_id and amount for completed orders only."
+    },
+    {
+     "hint": "Check each fact about the file against the options that were actually set.",
+     "modelAnswer": "Spark still expects commas, so each semicolon-separated line is likely to become one text column rather than order_id, amount, and status. The NA marker is also not declared, and there is no explicit schema to control types. The fix is to set delimiter to ';', nullValue to 'NA', keep header as True, and supply an explicit schema.",
+     "question": "Spot the bug: a file uses semicolons, has a header, and marks missing amounts as NA, but the code is spark.read.option('header', True).csv('orders.csv'). What goes wrong?"
+    },
+    {
+     "hint": "Separate the formatting options from the decision about broken records.",
+     "modelAnswer": "I would set header, delimiter, and quote explicitly, define an explicit schema, and declare the missing-value marker if one is used. I would choose a deliberate mode and capture corrupt records for investigation rather than silently dropping them. After reading, I would check row counts, duplicate order identifiers, null amounts, and status values before writing trusted data, usually as Parquet.",
+     "question": "A supplier sends a daily CSV with quoted customer names containing commas, amounts that may be blank, and occasional broken rows. What reader settings and checks would you use?"
+    },
+    {
+     "hint": "Count the rows before and after, then think about traceability.",
+     "modelAnswer": "Exploding items turns one click row into three rows, one for each product. Each resulting row should keep the click or event identifier and the customer identifier, such as customer.id selected as customer_id. That preserves traceability, while explode_outer would be needed if clicks with empty item arrays must also survive.",
+     "question": "A click record has customer as a nested object and items as an array of three products. What happens if you explode items, and what should you keep on each resulting row?"
+    }
+   ],
+   "teachBack": [
+    "What does CSV store well, and what important information does it leave out?",
+    "When does JSON need the multiline option, and what problem does that solve?",
+    "Why is an explicit schema safer than inferring types in production?"
+   ],
+   "videoVisual": "On a black dark-glass background, three glowing CSV lines slide in from the left while three JSON objects with softly lit braces arrive from the right. Both streams merge into one calm glass table showing orders 101, 102, and 103, with order 102's empty amount cell pulsing amber rather than turning into zero. A thin schema outline then locks around the columns as the voice points out headers, delimiters, nested fields, and the move from raw text to typed rows, with no top labels, no dock, and no falling stars."
+  },
+  "sql-6": {
+   "code": "SELECT\n  status,\n  COUNT(*) AS order_count,\n  COUNT(amount) AS amount_count,\n  SUM(amount) AS total_amount,\n  AVG(amount) AS avg_amount\nFROM orders\nGROUP BY status\nORDER BY status;",
+   "codeTitle": "group_by_status.sql",
+   "commonMistakes": [
+    {
+     "fix": "Aggregate amount with SUM, AVG, MIN or MAX, or add amount to GROUP BY if separate groups are intended. The completed group holds both 1200 and 45, so one raw amount is ambiguous.",
+     "mistake": "People select raw amount beside status while grouping only by status."
+    },
+    {
+     "fix": "Move aggregate conditions to HAVING, which runs after groups form. Keep WHERE for row conditions such as status = 'completed'.",
+     "mistake": "People put COUNT(*) > 1 in WHERE to filter groups."
+    },
+    {
+     "fix": "SUM ignores NULL and returns NULL when every amount in the group is NULL. Use COALESCE only when the business truly defines missing as zero.",
+     "mistake": "People assume SUM(amount) returns 0 for pending because order 102 has no amount."
+    },
+    {
+     "fix": "Group only by the columns that define the summary, such as status. Adding a unique key puts every order in its own group, so counts stay at 1.",
+     "mistake": "People group by order_id as well as status and then wonder why nothing is summarised."
+    }
+   ],
+   "deepDive": [
+    {
+     "body": "Think of the status column as a label stamped on every order. SQL reads each row, looks at its label, and places it with other rows carrying the same label. Orders 101 and 103 both say completed, so they land together. Order 102 says pending, so it starts a group of its own. Nothing is added up yet at this stage. The database has simply sorted the rows into piles that share a key.\n\nOnce the piles exist, each pile is reduced to one row. That is why three orders become two result rows here. If a million completed orders arrived, they would still become one completed row. The number of output rows equals the number of distinct grouping values, not the number of input rows.",
+     "diagram": {
+      "caption": "Rows with the same status land in the same pile.",
+      "kind": "structure",
+      "nodes": [
+       "101 completed",
+       "103 completed",
+       "completed pile",
+       "102 pending",
+       "pending pile"
+      ],
+      "title": "Piles By Status"
+     },
+     "heading": "How grouping actually works"
+    },
+    {
+     "body": "After grouping, aggregate functions work inside one pile at a time. COUNT(*) counts the rows in the pile, so completed gives 2 and pending gives 1. SUM(amount) adds the amounts it can see, giving 1245 for completed from 1200 plus 45. AVG(amount) divides that total by the number of known amounts, giving 622.5 for completed. MIN and MAX would give 45 and 1200 for the same group.\n\nYou may select the grouping column and aggregates, because those have one clear value per group. Selecting a raw amount beside status would be ambiguous, since the completed group holds both 1200 and 45. Strict databases reject that query rather than guessing which amount you meant.",
+     "diagram": {
+      "caption": "Each group reports its count, total and average on one row.",
+      "kind": "table",
+      "nodes": [
+       "completed: 101, 103",
+       "COUNT(*) = 2",
+       "SUM = 1245",
+       "one completed row"
+      ],
+      "title": "One Row Per Group"
+     },
+     "heading": "Aggregates inside each group"
+    },
+    {
+     "body": "NULL means the amount is unknown, and aggregates treat unknown values carefully. COUNT(*) still counts order 102 as a row, so pending reports 1. COUNT(amount) counts only known amounts, so pending reports 0 while completed reports 2. SUM(amount) and AVG(amount) ignore NULL values rather than treating them as zero. Pending therefore shows NULL for both, because there is no known amount to add or average.\n\nThis difference matters in real reporting. Treating a missing amount as zero would quietly drag averages down and hide data quality problems. Keeping COUNT(*) beside COUNT(amount) makes the gap visible, so a pending total of NULL reads as unknown, not as worthless.",
+     "diagram": {
+      "caption": "Order 102 counts as a row, but its missing amount is ignored.",
+      "kind": "quality",
+      "nodes": [
+       "102 pending NULL",
+       "COUNT(*) = 1",
+       "COUNT(amount) = 0",
+       "SUM = NULL"
+      ],
+      "title": "NULL Is Not Zero"
+     },
+     "heading": "NULLs, counts and sums"
+    },
+    {
+     "body": "WHERE and HAVING filter at different moments, and mixing them up is common. WHERE removes individual rows before grouping, so WHERE status = 'completed' would discard order 102 entirely. HAVING removes whole groups after aggregation, so HAVING COUNT(*) > 1 keeps completed and drops pending. A condition on an aggregate belongs in HAVING, because the count does not exist until the group has been formed.\n\nUse both when the question needs both. You might keep only completed orders with WHERE, group by customer, then keep customers with more than five orders using HAVING. Filtering early with WHERE also helps performance, because fewer rows need to be grouped.",
+     "diagram": {
+      "caption": "WHERE filters rows before grouping, HAVING filters groups afterwards.",
+      "kind": "flow",
+      "nodes": [
+       "all order rows",
+       "WHERE filters rows",
+       "GROUP BY status",
+       "HAVING filters groups",
+       "final group rows"
+      ],
+      "title": "WHERE Then HAVING"
+     },
+     "heading": "Filtering groups with HAVING"
+    },
+    {
+     "body": "Grouping by more than one column makes smaller, finer groups. GROUP BY status, customer_id creates one row for each status and customer pair, so a customer with both completed and pending orders appears twice. Adding keys always increases or keeps the number of groups, never reduces it. Choose keys that match the question exactly, because extra keys split totals that should stay together.\n\nAt scale, grouping usually means moving data. In Spark, rows with the same key must meet on the same executor, which causes a shuffle across the network. A very common key, such as completed in a huge orders table, can overload one executor while others sit idle. Filtering early and pre-aggregating where possible keeps that cost under control.",
+     "diagram": {
+      "caption": "At scale, matching keys travel across the network to meet.",
+      "kind": "shuffle",
+      "nodes": [
+       "orders across executors",
+       "shuffle by status",
+       "completed meets together",
+       "one row each"
+      ],
+      "title": "Same Key, Same Executor"
+     },
+     "heading": "Multiple keys and scale"
+    }
+   ],
+   "diagram": {
+    "caption": "Completed orders merge into one row, while pending stays separate.",
+    "kind": "structure",
+    "nodes": [
+     "101, 103 completed",
+     "102 pending NULL",
+     "GROUP BY status",
+     "2 rows out"
+    ],
+    "title": "Rows Become Groups"
+   },
+   "example": "Orders 101 (1200, completed) and 103 (45, completed) fall into the completed group, while order 102 (amount missing, pending) forms the pending group. Grouping by status returns two rows: completed with count 2 and total 1245, and pending with count 1 and total NULL because its only amount is missing.",
+   "exercise": "Spend five minutes writing a query over orders 101, 102 and 103 that groups by status and shows COUNT(*), COUNT(amount) and SUM(amount), predicting both rows before you run it. Then change it to keep only groups with more than one order, and note which clause you used and why.",
+   "explanation": "GROUP BY sorts rows into groups that share the same value in one or more columns, such as status. Each group then produces exactly one output row, no matter how many rows went in. Aggregate functions such as COUNT, SUM and AVG summarise the rows inside each group. This turns detailed records into answers such as orders and revenue per status, per customer or per day. The trade-off is loss of detail, because individual orders disappear once they have been summarised.",
+   "idea": "GROUP BY collapses rows sharing a value into one summarised row per group.",
+   "interviewA": "The pending group contains only order 102, whose amount is NULL, and SUM ignores NULL values, so with nothing known to add it returns NULL rather than 0. Comparing COUNT(*) with COUNT(amount) exposes this, because pending would show 1 row but 0 known amounts. I would then check the source system to see whether pending orders legitimately have no amount yet or whether amounts are being lost. I would only wrap the sum in COALESCE to show 0 if the business confirms that missing truly means zero.",
+   "interviewQ": "Your grouped report shows the pending total as NULL while completed shows 1245. How do you explain that, and how would you check whether it is a data problem?",
+   "interviewQuestions": [
+    {
+     "answer": "The pending group contains only order 102, whose amount is NULL, and SUM ignores NULL values, so with nothing known to add it returns NULL rather than 0. Comparing COUNT(*) with COUNT(amount) exposes this, because pending would show 1 row but 0 known amounts. I would then check the source system to see whether pending orders legitimately have no amount yet or whether amounts are being lost. I would only wrap the sum in COALESCE to show 0 if the business confirms that missing truly means zero.",
+     "followUp": "How would AVG(amount) behave for the pending group, and why?",
+     "question": "Your grouped report shows the pending total as NULL while completed shows 1245. How do you explain that, and how would you check whether it is a data problem?"
+    },
+    {
+     "answer": "WHERE filters individual rows before any groups are formed, so it can use raw columns such as status or amount. HAVING filters complete groups after aggregation, so it can test results such as COUNT(*) > 1 or SUM(amount) > 1000. With our orders, WHERE status = 'completed' removes order 102 before grouping, whereas HAVING COUNT(*) > 1 keeps the completed group and removes the pending group. Use WHERE as early as possible for row conditions, and reserve HAVING for conditions on aggregates.",
+     "followUp": "Can HAVING be used without GROUP BY, and what would it mean?",
+     "question": "What is the difference between WHERE and HAVING in a grouped query?"
+    },
+    {
+     "answer": "The query groups by status, counts rows, sums amount, and applies the group filter in HAVING.\n\nSELECT status, COUNT(*) AS order_count, SUM(amount) AS total_amount\nFROM orders\nGROUP BY status\nHAVING COUNT(*) > 1;\n\nOn the running example it returns one row, completed with 2 orders and a total of 1245. Pending is removed because its group contains only order 102.",
+     "followUp": "How would you also sort the surviving groups by total amount, largest first?",
+     "question": "Write a query that returns, per status, the number of orders and total amount, keeping only statuses with more than one order."
+    },
+    {
+     "answer": "The completed group contains two different amounts, 1200 from order 101 and 45 from order 103, so a single raw amount has no clear meaning. Strict SQL therefore requires every selected column to be either a grouping key or wrapped in an aggregate. Fix it by aggregating amount, for example with SUM(amount) or MAX(amount), depending on the question being asked. Adding amount to GROUP BY would also run, but it would split completed into separate groups and change the result.",
+     "followUp": "Which databases historically allowed this, and why was that dangerous?",
+     "question": "A colleague writes SELECT status, amount, COUNT(*) FROM orders GROUP BY status and the database rejects it. Why, and how do you fix it?"
+    },
+    {
+     "answer": "Grouping by status forces a shuffle, because every row with the same status must reach the same executor to be aggregated together. If almost all orders are completed, that executor receives most of the data while others finish early, which is data skew. Spark can partly aggregate before the shuffle for sums and counts, so check that this is happening and filter unneeded rows early. For severe skew, a two-stage aggregation with a temporary salt key can spread the hot group out before combining partial results.",
+     "followUp": "How would you prove skew from the Spark UI rather than guessing?",
+     "question": "In Spark, you group a huge orders table by status and one executor runs far longer than the rest. What is happening and what can you do?"
+    },
+    {
+     "answer": "On their own, both return one row per distinct status, so our three orders give completed and pending either way. The difference is intent and what else you can compute. GROUP BY lets you attach aggregates such as COUNT(*) and SUM(amount) to each status, while DISTINCT only removes duplicate rows from the selected columns. Choose DISTINCT for unique values, and GROUP BY when each value needs a summary.",
+     "followUp": "What happens to NULL statuses in each version?",
+     "question": "What is the difference between SELECT DISTINCT status and SELECT status FROM orders GROUP BY status?"
+    }
+   ],
+   "notice": [
+    "Notice orders 101 and 103 share completed.",
+    "Notice order 102 stays alone as pending.",
+    "Notice three input rows become two groups.",
+    "Notice NULL amount does not block grouping."
+   ],
+   "picture": "Imagine sorting receipts into labelled trays by status. Each tray is then summarised on one card, however many receipts it holds.",
+   "practiceQuestions": [
+    {
+     "hint": "Think about which orders share the same status value.",
+     "modelAnswer": "Orders 101 and 103 are both completed, so they form one group and produce one row. Order 102 is the only pending order, so it forms the second group and produces the second row. GROUP BY returns one row per distinct status, not one row per order.",
+     "question": "In your own words, why does grouping orders 101, 102 and 103 by status return two rows rather than three?"
+    },
+    {
+     "hint": "Add the completed amounts together, and remember what SUM does with a missing amount.",
+     "modelAnswer": "Completed returns n = 2 and total = 1245, from 1200 plus 45. Pending returns n = 1 and total = NULL, because order 102 is counted as a row but its missing amount is ignored by SUM, leaving nothing to add.",
+     "question": "Predict the result of: SELECT status, COUNT(*) AS n, SUM(amount) AS total FROM orders GROUP BY status; using order 101 (1200, completed), order 102 (amount missing, pending) and order 103 (45, completed)."
+    },
+    {
+     "hint": "The condition tests an aggregate, so it belongs after the grouping.",
+     "modelAnswer": "SELECT status, AVG(amount) AS avg_amount\nFROM orders\nGROUP BY status\nHAVING AVG(amount) > 100;\n\nThis returns only completed, with an average of 622.5. Pending is excluded because its average is NULL, and NULL > 100 is not true.",
+     "question": "Write a query that shows each status with its average amount, keeping only groups whose average is above 100."
+    },
+    {
+     "hint": "Ask yourself when the count exists: before grouping, or after?",
+     "modelAnswer": "WHERE runs before grouping, so COUNT(*) does not exist yet and the query fails. Move the condition to HAVING, which filters groups after aggregation:\n\nSELECT status, COUNT(*) AS n\nFROM orders\nGROUP BY status\nHAVING COUNT(*) > 1;\n\nThis returns completed with n = 2.",
+     "question": "Spot the bug: SELECT status, COUNT(*) AS n FROM orders WHERE COUNT(*) > 1 GROUP BY status;"
+    },
+    {
+     "hint": "Unknown and zero are different claims, so look for evidence of which one applies.",
+     "modelAnswer": "Check COUNT(*) against COUNT(amount) for pending: here they are 1 and 0, showing order 102 exists but its amount is missing. Ask whether pending orders genuinely have no amount yet or whether data is being lost upstream. Only use COALESCE(SUM(amount), 0) if the business defines missing as zero, because showing 0 would claim the pending revenue is known to be nothing and would hide a possible data quality problem.",
+     "question": "A finance report groups orders by status and shows the pending total as NULL, and a manager asks you to display 0 instead. What do you check and say before changing it?"
+    },
+    {
+     "hint": "A group is now defined by the combination of both columns, not by status alone.",
+     "modelAnswer": "Three rows. The groups are completed with amount 1200 (order 101), pending with amount NULL (order 102), and completed with amount 45 (order 103). Adding amount splits the completed orders apart because their amounts differ, so nothing is combined.",
+     "question": "If you change GROUP BY status to GROUP BY status, amount, how many rows do orders 101 (1200, completed), 102 (amount missing, pending) and 103 (45, completed) produce, and what are the groups?"
+    }
+   ],
+   "teachBack": [
+    "Why do orders 101 and 103 become one row when grouping by status?",
+    "Why is the pending total NULL rather than 0?",
+    "When do you use HAVING instead of WHERE?"
+   ],
+   "videoVisual": "On a black background, three dark-glass order cards glow softly in the centre: 101 and 103 in teal for completed, 102 in amber with a dim NULL amount. The completed cards slide together and merge into one wider glass panel as a counter ticks to 2 and the total counts up to 1245, while the pending card settles alone and its total fades to NULL. The voice points out that three cards became two rows, then the completed panel pulses once to show one row per group. No labels sit at the top, there is no dock, and there are no falling stars."
   }
  },
  "laterAreas": [

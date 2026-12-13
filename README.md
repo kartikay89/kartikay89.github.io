@@ -9,7 +9,7 @@ engineering, then games.
 lists are excluded entirely — no data from them is published here.
 
 - **Navbar:** Data Engineering (home) on the left; **Roadmap**,
-  **Subjects**, **Coding Practice**, **Software** and **Contact** on
+  **Subjects**, **Coding Practice**, **Waitlist** and **Contact Me** on
   the right, plus a light/dark theme toggle. On mobile the links wrap
   onto their own row so all five stay reachable.
 - **Home:** a simple overview of three areas — **Learning** (current
@@ -32,9 +32,13 @@ lists are excluded entirely — no data from them is published here.
   with answer boxes. The lesson header shows its video schedule at the
   top right (video date/time, plus learn time the evening before).
 - **Coding Practice:** tasks built from lessons' practice questions,
-  exercises and interview tasks, plus Coding Tasks/DSA chapters. Hints,
-  a code/answer editor, mark-done, and model answers. No code is
-  executed; checking is labelled self-check.
+  exercises and interview tasks, plus Coding Tasks/DSA chapters. Theory
+  questions keep the plain answer box; coding questions get a built-in
+  code editor — monospace, line numbers, starter code prefilled, Tab
+  indents (Shift-Tab outdents), drafts autosave in the browser — with
+  Check answer / reveal model answer self-check and mark-done. No code
+  is executed and no fake checking happens here; full Jarvis code
+  review lives in the Muse dashboard.
 - **Channel** (`#channel`, from the home overview or footer): the public
   video plan derived from the same catalogue and schedule as Subjects —
   next video, a chronological list grouped by week (date, title, Learn
@@ -42,14 +46,14 @@ lists are excluded entirely — no data from them is published here.
   and one playlist card per subject. ETL in Python is marked Video
   created on 12 Dec 2026 with no schedule slot; other episodes are
   Planned or Lesson ready. Personal progress is not published.
-- **Software / Waitlist** (`#software`, in the navbar, home overview
+- **Waitlist** (`#software`, in the navbar, home overview
   and footer): software list on the left (Data Quality Alerts selected;
   "More software coming" placeholder), selected software on the right —
   pitch (stale tables, null spikes, schema changes), status
   validating/in development, planned €29/month founding and €49/month
   standard pricing, and the waitlist form embedded on the page
   (Google Forms iframe, with an open-in-new-tab fallback link).
-- **Contact** (`#contact`, in the navbar and footer): short intro, the
+- **Contact Me** (`#contact`, in the navbar and footer): short intro, the
   contact form embedded on the page (with fallback link), plus the
   GitHub profile link. No personal email or phone is published.
 - Waitlist and contact submissions go through **Google Forms** with email
@@ -65,8 +69,11 @@ lists are excluded entirely — no data from them is published here.
   page does not change Apple Reminders.
 - Learn at **20:00** the evening before each Mon/Wed/Fri video at
   **19:00**. Holiday pause 25 Dec 2026 – 1 Jan 2027.
-- **Colours:** white background in light mode, black in dark mode, with
-  a blue general accent — and **one consistent colour per subject**,
+- **Colours:** matched to the Muse Learning Dashboard design tokens
+  (light surface `#f6f6f7` on white, dark surface `#141416` on black,
+  blue accent, serif headings, rounded-3xl surface cards) — and **one
+  consistent colour per subject** (SQL purple, Python green, Concepts
+  blue, PySpark red, …),
   used identically on every page (landing, Roadmap, Subjects, Coding
   Practice, Channel, Reminders). The single source is `SUBJECT_COLORS`
   in `app.js`; `data.js` mirrors the same values. Subject tags pick
@@ -81,8 +88,8 @@ Plain static site — `index.html`, `styles.css`, `app.js`, `data.js`,
 Works at a GitHub Pages root (e.g. `kartikay89.github.io`) or locally
 (`python3 -m http.server`).
 
-- **Full lessons** (17 written so far, including detailed SQL 1, Python 1
-  and System Design 2) live in `data.js`, synced from the Learning
+- **Full lessons** (21 written so far, including detailed SQL 1, Python 1,
+  System Design 2, Kafka 1, Airflow 1, PySpark 4 and SQL 6) live in `data.js`, synced from the Learning
   Dashboard. Only lesson content is published.
 - **Channel schedule** is derived in `app.js` from the same catalogue,
   blocks and Mon/Wed/Fri schedule as the Learning Dashboard, so titles,
@@ -91,7 +98,7 @@ Works at a GitHub Pages root (e.g. `kartikay89.github.io`) or locally
   (allowed study lists only; no notes, ids, locations or personal
   details), refreshed by the sync process.
 - **All 396 lessons are open** on this site — no locks. Chapters with a
-  full written lesson (17 so far) show it in full; every other chapter
+  full written lesson (21 so far) show it in full; every other chapter
   shows a clearly labelled **starter lesson** generated locally in that
   browser when opened, replaced by the full lesson when it syncs.
   Coding Practice tasks are likewise all open.

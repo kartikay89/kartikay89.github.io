@@ -31,41 +31,33 @@ const areaById = {}, topicById = {}, topicArea = {};
 /* One colour per subject, used identically on every page/view.
    Every view reads subject colours from this single map (data.js mirrors it). */
 const SUBJECT_COLORS = {
-  "sql":"#1d4ed8",
-  "python":"#d97706",
-  "concepts":"#0f766e",
-  "pyspark":"#c2410c",
-  "dsa":"#6d28d9",
+  "sql":"#7c3aed",
+  "python":"#15803d",
+  "concepts":"#2563eb",
+  "pyspark":"#b91c1c",
+  "dsa":"#4f46e5",
   "interview":"#be185d",
-  "system-design":"#0e7490",
-  "coding-tasks":"#4d7c0f",
-  "hadoop":"#92400e",
+  "system-design":"#065f46",
+  "coding-tasks":"#9a3412",
+  "hadoop":"#b45309",
   "hive":"#a16207",
-  "databricks":"#b91c1c",
-  "dbt":"#ff694a",
-  "airflow":"#0369a1",
-  "azure":"#0078d4",
-  "kafka":"#475569",
-  "production":"#047857",
-  "snowflake":"#38bdf8",
+  "databricks":"#dc2626",
+  "dbt":"#e11d48",
+  "airflow":"#0891b2",
+  "azure":"#0369a1",
+  "kafka":"#111827",
+  "production":"#0f766e",
+  "snowflake":"#0284c7",
   "ai-data":"#9333ea",
-  "game-dev":"#22c55e",
-  "unity":"#525252",
+  "game-dev":"#65a30d",
+  "unity":"#374151",
   "blender":"#ea580c"
 };
 function subjectColor(area) {
   const id = typeof area === "string" ? area : area && area.id;
   return SUBJECT_COLORS[id] || "#2563eb";
 }
-function subjectTextColor(area) {
-  const hex = subjectColor(area);
-  const rgb = [1,3,5].map(i => parseInt(hex.slice(i, i+2), 16) / 255)
-    .map(c => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
-  const lum = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
-  const vsWhite = 1.05 / (lum + 0.05);
-  const vsDark = (lum + 0.05) / 0.055; // approx. contrast vs #111827
-  return vsWhite >= vsDark ? "#ffffff" : "#111827";
-}
+function subjectTextColor(area) { return "#ffffff"; }
 function subjectStyle(area) {
   return `--c:${subjectColor(area)};--on-c:${subjectTextColor(area)}`;
 }
@@ -656,6 +648,32 @@ function bindReader() {
 }
 
 /* ---------- Coding Practice ---------- */
+/* Theory questions keep the plain answer box, exactly as before.
+   Coding questions get a code editor (line numbers, starter code, Tab). */
+const CODING_AREAS = ["sql","python","pyspark","dsa","coding-tasks","hive","dbt",
+  "airflow","kafka","databricks","snowflake","azure","hadoop","production",
+  "ai-data","game-dev","unity","blender"];
+function isCodingPrompt(areaId, type, prompt) {
+  if (type === "Chapter task") return true;
+  if (type === "Interview task") return false;
+  if (!CODING_AREAS.includes(areaId)) return false;
+  if (type === "Exercise") return !["databricks"].includes(areaId);
+  return /\b(write|create|implement|code|query|function|print|fix|complete the|build a|append|read both)\b/i.test(prompt || "");
+}
+function starterCode(areaId, topic) {
+  const title = topic ? topic.title : "";
+  if (["sql","hive","snowflake","databricks","dbt"].includes(areaId))
+    return `-- ${title}\n-- Write your query here\nSELECT order_id, amount, status\nFROM orders;\n`;
+  if (areaId === "unity")
+    return `// ${title}\n// Write your C# here\n`;
+  if (areaId === "dsa" || areaId === "coding-tasks")
+    return `# ${title}\n# State the input, the output, then code the pattern.\n\ndef solve():\n    pass\n\n\nif __name__ == "__main__":\n    print(solve())\n`;
+  if (areaId === "pyspark")
+    return `# ${title}\nfrom pyspark.sql import SparkSession\nfrom pyspark.sql.functions import col\n\n# Write your PySpark here\n`;
+  if (areaId === "airflow")
+    return `# ${title}\nfrom airflow import DAG\nfrom airflow.operators.python import PythonOperator\n\n# Write your DAG here\n`;
+  return `# ${title}\n# Write your code here\n`;
+}
 function practiceTasks() {
   const tasks = [];
   const lessonIds = [...new Set([...Object.keys(DATA.lessons), ...Object.keys(state.generated)])];
@@ -664,17 +682,21 @@ function practiceTasks() {
     if (!lesson || !t) return;
     (lesson.practiceQuestions||[]).forEach((q,i)=>tasks.push({
       id:`${id}:practice:${i}`, lessonId:id, area:a, topic:t, type:"Practice question",
-      prompt:q.question, hint:q.hint||"", model:q.modelAnswer||"" }));
+      prompt:q.question, hint:q.hint||"", model:q.modelAnswer||"",
+      kind:isCodingPrompt(a.id,"Practice question",q.question)?"coding":"theory",
+      starter:starterCode(a.id,t) }));
     if (lesson.exercise) tasks.push({
       id:`${id}:exercise`, lessonId:id, area:a, topic:t, type:"Exercise",
       prompt:lesson.exercise, hint:(lesson.notice||[])[0]||lesson.picture||"",
-      model:lesson.code ? "One worked approach:\n\n"+lesson.code : (lesson.interviewA||"") });
+      model:lesson.code ? "One worked approach:\n\n"+lesson.code : (lesson.interviewA||""),
+      kind:isCodingPrompt(a.id,"Exercise",lesson.exercise)?"coding":"theory",
+      starter:starterCode(a.id,t) });
     const interviews = (lesson.interviewQuestions&&lesson.interviewQuestions.length)
       ? lesson.interviewQuestions : (lesson.interviewQ ? [{question:lesson.interviewQ,answer:lesson.interviewA}] : []);
     interviews.forEach((q,i)=>tasks.push({
       id:`${id}:interview:${i}`, lessonId:id, area:a, topic:t, type:"Interview task",
       prompt:q.question, hint:"Shape: definition, tiny example, trade-off, how you would check it.",
-      model:q.answer||"" }));
+      model:q.answer||"", kind:"theory", starter:"" }));
   });
   ["coding-tasks","dsa"].forEach(areaId => {
     areaById[areaId].topics.forEach(t => {
@@ -683,7 +705,8 @@ function practiceTasks() {
         id:`${t.id}:chapter`, lessonId:t.id, area:areaById[areaId], topic:t, type:"Chapter task",
         prompt:`${t.title} — write your solution or approach for this chapter. State the input, the output, the pattern you would use, and one edge case you would test.`,
         hint:"Say it out loud first: input, output, pattern, edge case. Small example before clever code.",
-        model:"Self-check approach: name the pattern, walk a tiny example by hand, state the time/space cost, then test the empty and one-item cases. The full lesson for this chapter syncs closer to its date." });
+        model:"Self-check approach: name the pattern, walk a tiny example by hand, state the time/space cost, then test the empty and one-item cases. The full lesson for this chapter syncs closer to its date.",
+        kind:"coding", starter:starterCode(areaId,t) });
     });
   });
   const cur = currentBlock();
@@ -716,19 +739,41 @@ function renderPractice() {
   let right = '<div class="card empty">No practice tasks in this filter yet.</div>';
   if (task) {
     const p = state.practice[task.id] || {};
+    const coding = task.kind === "coding";
+    const draft = p.draft != null && p.draft !== "" ? p.draft : (coding ? (task.starter || "") : "");
+    const lineCount = Math.max(1, draft.split("\n").length);
+    const lineNumbers = Array.from({length:lineCount},(_,i)=>i+1).join("\n");
+    const editorHtml = coding ? `
+      <label class="editor-label" for="practiceEditor">Your code <span class="muted">(draft autosaves in this browser · Tab indents)</span></label>
+      <div class="code-editor-wrap">
+        <pre class="line-numbers" id="practiceLineNumbers" aria-hidden="true">${lineNumbers}</pre>
+        <textarea class="code-editor code-editor-input" id="practiceEditor" spellcheck="false"
+          autocomplete="off" autocapitalize="off" wrap="off"
+          aria-label="Code editor"
+          placeholder="Type or paste your code here…">${esc(draft)}</textarea>
+      </div>` : `
+      <label class="editor-label" for="practiceEditor">Your code / answer <span class="muted">(draft autosaves in this browser)</span></label>
+      <textarea class="code-editor" id="practiceEditor" spellcheck="false"
+        placeholder="Type or paste your code or answer here…">${esc(p.draft||"")}</textarea>`;
+    const actionsHtml = coding ? `
+      <div class="practice-actions">
+        <button class="btn primary" id="practiceCheck" aria-expanded="${!!p.answerShown}">${p.answerShown?"Hide check":"Check answer"}</button>
+        <button class="btn" id="practiceDone" aria-pressed="${!!p.done}">${p.done?"✓ Done — tap to undo":"Mark done"}</button>
+        ${task.model ? `<button class="btn" id="practiceReveal" aria-expanded="${!!p.answerShown}">${p.answerShown?"Hide model answer":"Reveal model answer / approach"}</button>` : ""}
+      </div>
+      <p class="muted small editor-note">Self-check here — no code is run on this site. Full Jarvis code review lives in the Muse dashboard.</p>` : `
+      <div class="practice-actions">
+        <button class="btn ${p.done?"":"primary"}" id="practiceDone" aria-pressed="${!!p.done}">${p.done?"✓ Done — tap to undo":"Mark done"}</button>
+        ${task.model ? `<button class="btn" id="practiceReveal" aria-expanded="${!!p.answerShown}">${p.answerShown?"Hide model answer":"Reveal model answer / approach"}</button>` : ""}
+      </div>`;
     right = `<article class="card practice-detail" style="${subjectStyle(task.area)}">
-      <p class="eyebrow">${esc(task.area.name)} · Chapter ${task.topic.n} · ${esc(task.type)}</p>
+      <p class="eyebrow">${esc(task.area.name)} · Chapter ${task.topic.n} · ${esc(task.type)}${coding?" · Coding":" · Theory"}</p>
       <h2>${esc(task.topic.title)}</h2>
       <p class="task-prompt">${esc(task.prompt)}</p>
       <p class="muted small">From the lesson <button class="link-btn" data-open-lesson="${task.lessonId}">${esc(task.topic.title)}</button></p>
       ${task.hint ? `<details class="hint" ${p.hintShown?"open":""} data-hint-box><summary>Hint</summary><p>${esc(task.hint)}</p></details>` : ""}
-      <label class="editor-label" for="practiceEditor">Your code / answer <span class="muted">(draft autosaves in this browser)</span></label>
-      <textarea class="code-editor" id="practiceEditor" spellcheck="false"
-        placeholder="Type or paste your code or answer here…">${esc(p.draft||"")}</textarea>
-      <div class="practice-actions">
-        <button class="btn ${p.done?"":"primary"}" id="practiceDone" aria-pressed="${!!p.done}">${p.done?"✓ Done — tap to undo":"Mark done"}</button>
-        ${task.model ? `<button class="btn" id="practiceReveal" aria-expanded="${!!p.answerShown}">${p.answerShown?"Hide model answer":"Reveal model answer / approach"}</button>` : ""}
-      </div>
+      ${editorHtml}
+      ${actionsHtml}
       ${p.answerShown && task.model ? `<div class="model-answer"><h3>Model answer / approach</h3>${paras(task.model)}</div>` : ""}
       <div class="self-check"><strong>Self-check</strong> (no code is run here): does your answer handle the edge case,
         say what goes in and what comes out, and would you be able to explain it out loud in two minutes?</div>
@@ -759,9 +804,41 @@ function renderPractice() {
   }));
   if (task) {
     const editor = $("#practiceEditor");
+    const gutter = $("#practiceLineNumbers");
+    const syncGutter = ()=>{
+      if (!gutter) return;
+      const n = Math.max(1, editor.value.split("\n").length);
+      gutter.textContent = Array.from({length:n},(_,i)=>i+1).join("\n");
+      gutter.scrollTop = editor.scrollTop;
+    };
+    if (gutter) {
+      syncGutter();
+      editor.addEventListener("scroll", ()=>{ gutter.scrollTop = editor.scrollTop; });
+      editor.addEventListener("keydown", e=>{
+        if (e.key !== "Tab") return;
+        e.preventDefault();
+        const start = editor.selectionStart, end = editor.selectionEnd;
+        if (e.shiftKey) {
+          const lineStart = editor.value.lastIndexOf("\n", start - 1) + 1;
+          const indent = editor.value.slice(lineStart, lineStart + 4).match(/^ {1,4}/);
+          if (indent) {
+            editor.setRangeText("", lineStart, lineStart + indent[0].length, "end");
+            editor.selectionStart = editor.selectionEnd = Math.max(lineStart, start - indent[0].length);
+          }
+        } else {
+          editor.setRangeText("    ", start, end, "end");
+        }
+        editor.dispatchEvent(new Event("input", {bubbles:true}));
+      });
+    }
     editor.addEventListener("input", ()=>{
       const p = state.practice[task.id] || {}; p.draft = editor.value;
-      state.practice[task.id] = p; save();
+      state.practice[task.id] = p; save(); syncGutter();
+    });
+    const check = $("#practiceCheck");
+    if (check) check.addEventListener("click", ()=>{
+      const p = state.practice[task.id] || {}; p.answerShown = !p.answerShown;
+      state.practice[task.id] = p; save(); renderPractice();
     });
     $("#practiceDone").addEventListener("click", ()=>{
       const p = state.practice[task.id] || {}; p.done = !p.done;
@@ -945,8 +1022,9 @@ function formEmbed(url, title, height) {
   if (!url) return `<p class="muted small opening-note">Opening soon — check back shortly.</p>`;
   return `<iframe class="form-frame" src="${esc(url)}?embedded=true" title="${esc(title)}"
       width="100%" height="${height}" loading="lazy" frameborder="0" marginheight="0" marginwidth="0">Loading…</iframe>
-    <p class="muted small form-fallback">Form not loading?
-      <a href="${esc(url)}" target="_blank" rel="noopener">Open the form in a new tab</a></p>`;
+    <p class="form-fallback">
+      <a class="btn primary small" href="${esc(url)}" target="_blank" rel="noopener">Open form</a>
+      <span class="muted small"> if the embedded form does not load.</span></p>`;
 }
 function renderSoftware() {
   $("#view-software").innerHTML = `
