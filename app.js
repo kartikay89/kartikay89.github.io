@@ -697,7 +697,7 @@ function render() {
 /* theme */
 (function initTheme(){
   const saved = localStorage.getItem(THEME_KEY);
-  document.documentElement.dataset.theme = saved === "dark" ? "dark" : "light";
+  document.documentElement.dataset.theme = saved === "light" ? "light" : "dark";
   $("#themeToggle").addEventListener("click", ()=>{
     const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
