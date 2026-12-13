@@ -1,4 +1,4 @@
-// Kartikay's Learning Dashboard — curriculum + full lessons (static data).
+// Data Engineering — curriculum + full lessons (static data).
 // Progress, notes, practice answers and generated starter lessons live only in the visitor's browser.
 window.LEARNING_DATA = {
  "areas": [
@@ -6,7 +6,7 @@ window.LEARNING_DATA = {
    "id": "sql",
    "name": "SQL",
    "short": "SQL",
-   "color": "#1e40af",
+   "color": "#1d4ed8",
    "block": 1,
    "description": "The language of tables — ask precise questions of data.",
    "topics": [
@@ -136,7 +136,7 @@ window.LEARNING_DATA = {
    "id": "python",
    "name": "Python for Data Engineering",
    "short": "Python",
-   "color": "#2563eb",
+   "color": "#d97706",
    "block": 1,
    "description": "The language of pipelines — small, readable programs that move data.",
    "topics": [
@@ -246,7 +246,7 @@ window.LEARNING_DATA = {
    "id": "concepts",
    "name": "Data Engineering Concepts",
    "short": "Concepts",
-   "color": "#1d4ed8",
+   "color": "#0f766e",
    "block": 2,
    "description": "The map of the whole field, from what data is to senior trade-offs.",
    "topics": [
@@ -456,7 +456,7 @@ window.LEARNING_DATA = {
    "id": "pyspark",
    "name": "PySpark",
    "short": "PySpark",
-   "color": "#2b6cb0",
+   "color": "#c2410c",
    "block": 2,
    "description": "Python at big-data scale — distributed DataFrames, calmly.",
    "topics": [
@@ -586,7 +586,7 @@ window.LEARNING_DATA = {
    "id": "dsa",
    "name": "Data Structures & Algorithms",
    "short": "DSA",
-   "color": "#174ea6",
+   "color": "#6d28d9",
    "block": 3,
    "description": "Only the patterns data interviews actually ask, visually.",
    "topics": [
@@ -746,7 +746,7 @@ window.LEARNING_DATA = {
    "id": "interview",
    "name": "Interview Questions",
    "short": "Interview",
-   "color": "#1f5fa8",
+   "color": "#be185d",
    "block": 3,
    "description": "Calm, structured answers to real data-engineering interview questions.",
    "topics": [
@@ -906,7 +906,7 @@ window.LEARNING_DATA = {
    "id": "system-design",
    "name": "System Design",
    "short": "System Design",
-   "color": "#1246a0",
+   "color": "#0e7490",
    "block": 4,
    "description": "Design data systems out loud: requirements, scale, flow, trade-offs.",
    "topics": [
@@ -1036,7 +1036,7 @@ window.LEARNING_DATA = {
    "id": "coding-tasks",
    "name": "Coding Tasks",
    "short": "Coding Tasks",
-   "color": "#1e40af",
+   "color": "#4d7c0f",
    "block": 4,
    "description": "Hands-on builds: messy data in, trusted tables out.",
    "topics": [
@@ -1146,7 +1146,7 @@ window.LEARNING_DATA = {
    "id": "hadoop",
    "name": "Hadoop",
    "short": "Hadoop",
-   "color": "#2563eb",
+   "color": "#92400e",
    "block": 5,
    "description": "How distributed storage and processing began — and why it still matters.",
    "topics": [
@@ -1236,7 +1236,7 @@ window.LEARNING_DATA = {
    "id": "hive",
    "name": "Hive",
    "short": "Hive",
-   "color": "#1d4ed8",
+   "color": "#a16207",
    "block": 5,
    "description": "SQL on Hadoop — tables, partitions and HiveQL.",
    "topics": [
@@ -1326,7 +1326,7 @@ window.LEARNING_DATA = {
    "id": "databricks",
    "name": "Databricks, Delta & Iceberg",
    "short": "Databricks",
-   "color": "#2b6cb0",
+   "color": "#b91c1c",
    "block": 6,
    "description": "The modern lakehouse stack: Delta, Iceberg, catalogs and compute.",
    "topics": [
@@ -1386,7 +1386,7 @@ window.LEARNING_DATA = {
    "id": "dbt",
    "name": "dbt",
    "short": "dbt",
-   "color": "#174ea6",
+   "color": "#ff694a",
    "block": 6,
    "description": "Analytics engineering: models, tests and documentation as code.",
    "topics": [
@@ -1436,7 +1436,7 @@ window.LEARNING_DATA = {
    "id": "airflow",
    "name": "Airflow",
    "short": "Airflow",
-   "color": "#1f5fa8",
+   "color": "#0369a1",
    "block": 7,
    "description": "Orchestration: who runs the pipeline at 2 a.m., and in what order.",
    "topics": [
@@ -1486,7 +1486,7 @@ window.LEARNING_DATA = {
    "id": "azure",
    "name": "Azure Data Engineering",
    "short": "Azure",
-   "color": "#1246a0",
+   "color": "#0078d4",
    "block": 7,
    "description": "Cloud data services on Azure, from storage to pipelines.",
    "topics": [
@@ -1546,7 +1546,7 @@ window.LEARNING_DATA = {
    "id": "kafka",
    "name": "Kafka & Streaming",
    "short": "Kafka",
-   "color": "#1e40af",
+   "color": "#475569",
    "block": 8,
    "description": "Events that never stop: topics, partitions and consumers.",
    "topics": [
@@ -1606,7 +1606,7 @@ window.LEARNING_DATA = {
    "id": "production",
    "name": "Production, DataOps & Quality",
    "short": "Production",
-   "color": "#2563eb",
+   "color": "#047857",
    "block": 8,
    "description": "Running pipelines people can trust: quality, observability, DataOps.",
    "topics": [
@@ -1666,7 +1666,7 @@ window.LEARNING_DATA = {
    "id": "snowflake",
    "name": "Snowflake",
    "short": "Snowflake",
-   "color": "#1d4ed8",
+   "color": "#38bdf8",
    "block": 9,
    "description": "The cloud warehouse: compute, storage and cost control.",
    "topics": [
@@ -1716,7 +1716,7 @@ window.LEARNING_DATA = {
    "id": "ai-data",
    "name": "AI-Era Data",
    "short": "AI Data",
-   "color": "#2b6cb0",
+   "color": "#9333ea",
    "block": 9,
    "description": "Data for AI: embeddings, retrieval, features and governed access.",
    "topics": [
@@ -1776,7 +1776,7 @@ window.LEARNING_DATA = {
    "id": "game-dev",
    "name": "Game Development",
    "short": "Game Dev",
-   "color": "#174ea6",
+   "color": "#22c55e",
    "block": 10,
    "description": "Joy and build-once income: small games, finished and published.",
    "topics": [
@@ -1936,7 +1936,7 @@ window.LEARNING_DATA = {
    "id": "unity",
    "name": "Unity",
    "short": "Unity",
-   "color": "#1f5fa8",
+   "color": "#525252",
    "block": 11,
    "description": "Real 2D and 3D games with Unity and C#.",
    "topics": [
@@ -2066,7 +2066,7 @@ window.LEARNING_DATA = {
    "id": "blender",
    "name": "Blender",
    "short": "Blender",
-   "color": "#1246a0",
+   "color": "#ea580c",
    "block": 11,
    "description": "Make the assets your games need: models, materials, animation.",
    "topics": [

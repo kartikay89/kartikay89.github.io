@@ -1,10 +1,15 @@
 "use strict";
-/* Kartikay's Learning Dashboard — static GitHub Pages mirror.
+/* Data Engineering — static GitHub Pages mirror.
    All personal state lives in this browser's localStorage only. */
 const DATA = window.LEARNING_DATA;
 const PUBLIC = window.PUBLIC_MIRROR || { syncedAt:"", studyReminders:[] };
 const LS_KEY = "kartikay-learning-dashboard-v1";
 const TOTAL = 396;
+/* Waitlist/contact submissions go through Google Forms (email notifications
+   to the owner). Paste each form's public URL here to wire the buttons —
+   until then both pages show a calm "opening soon" state, never a fake form. */
+const WAITLIST_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSf-L1j9-NDRfPRMup3e6Gyj5lRrVKZMdpfalpRV1oVswn5yVA/viewform";
+const CONTACT_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSdOHx5QZ-n-rGfwRfih7skQwyx5gB3Mj3Xkvnjg0ABsHdgTOA/viewform";
 
 /* ---------- date helpers (local time; learn 20:00 eve before, video 19:00) ---------- */
 const params = new URLSearchParams(location.search);
@@ -21,13 +26,48 @@ const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 function fmtDay(s) { const d = parseDay(s); return DAYS[d.getDay()] + " " + d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear(); }
 function fmtShort(s) { const d = parseDay(s); return d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear(); }
 
-/* ---------- schedule: two subjects at a time, alternating Mon/Wed/Fri ---------- */
+/* ---------- schedule: alternating Mon/Wed/Fri ---------- */
 const areaById = {}, topicById = {}, topicArea = {};
-/* Blue is the only accent colour: subjects vary only by blue intensity. */
-const SUBJECT_BLUES = ["#1e40af","#2563eb","#1d4ed8","#2b6cb0","#174ea6","#1f5fa8","#1246a0"];
+/* One colour per subject, used identically on every page/view.
+   Every view reads subject colours from this single map (data.js mirrors it). */
+const SUBJECT_COLORS = {
+  "sql":"#1d4ed8",
+  "python":"#d97706",
+  "concepts":"#0f766e",
+  "pyspark":"#c2410c",
+  "dsa":"#6d28d9",
+  "interview":"#be185d",
+  "system-design":"#0e7490",
+  "coding-tasks":"#4d7c0f",
+  "hadoop":"#92400e",
+  "hive":"#a16207",
+  "databricks":"#b91c1c",
+  "dbt":"#ff694a",
+  "airflow":"#0369a1",
+  "azure":"#0078d4",
+  "kafka":"#475569",
+  "production":"#047857",
+  "snowflake":"#38bdf8",
+  "ai-data":"#9333ea",
+  "game-dev":"#22c55e",
+  "unity":"#525252",
+  "blender":"#ea580c"
+};
 function subjectColor(area) {
-  const i = DATA.areas.indexOf(area);
-  return SUBJECT_BLUES[(i < 0 ? 0 : i) % SUBJECT_BLUES.length];
+  const id = typeof area === "string" ? area : area && area.id;
+  return SUBJECT_COLORS[id] || "#2563eb";
+}
+function subjectTextColor(area) {
+  const hex = subjectColor(area);
+  const rgb = [1,3,5].map(i => parseInt(hex.slice(i, i+2), 16) / 255)
+    .map(c => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+  const lum = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  const vsWhite = 1.05 / (lum + 0.05);
+  const vsDark = (lum + 0.05) / 0.055; // approx. contrast vs #111827
+  return vsWhite >= vsDark ? "#ffffff" : "#111827";
+}
+function subjectStyle(area) {
+  return `--c:${subjectColor(area)};--on-c:${subjectTextColor(area)}`;
 }
 DATA.areas.forEach(a => { areaById[a.id] = a; a.topics.forEach(t => { topicById[t.id] = t; topicArea[t.id] = a; }); });
 const schedule = {};   // topicId -> {video, learn, learnAt, videoAt, seq}
@@ -184,7 +224,7 @@ function ensureLesson(id) {
 }
 
 /* ---------- UI state & routing ---------- */
-const VIEWS = ["home","roadmap","subjects","practice","channel","reminders"];
+const VIEWS = ["home","roadmap","subjects","practice","channel","reminders","software","contact"];
 const ui = { view:"home", expanded:"sql", selected:null, query:"",
              practiceFilter:"all", practiceSelected:null, showSubjects:false, roadmapSubject:"sql",
              channelQuery:"", reminderQuery:"", reminderFilter:"all" };
@@ -210,7 +250,7 @@ function tagBlock(area, variant) {
   const len = area.short.length;
   const size = len <= 4 ? ".72rem" : len <= 7 ? ".66rem" : len <= 9 ? ".6rem" : len <= 11 ? ".55rem" : ".5rem";
   const cls = variant === "channel" ? "tag-block tag-block--channel" : "tag-block";
-  return `<div class="${cls}" style="--c:${subjectColor(area)};--tag-size:${size};background:${subjectColor(area)}" aria-hidden="true"><span>${esc(area.short)}</span></div>`;
+  return `<div class="${cls}" style="${subjectStyle(area)};--tag-size:${size};background:${subjectColor(area)};color:${subjectTextColor(area)}" aria-hidden="true"><span>${esc(area.short)}</span></div>`;
 }
 function statusPill(id) {
   const s = statusOf(id);
@@ -265,63 +305,75 @@ function blockStatus(b) {
 }
 
 /* ---------- Home (landing) ---------- */
-function lessonRow(id) {
+function nextUpItem(id) {
   const t = topicById[id], a = topicArea[id];
-  return `<div class="row-item" style="border-left:6px solid ${subjectColor(a)}">
-    <div class="grow"><strong class="serif row-title">${esc(t.title)}</strong>
-      <p class="muted small">${esc(a.short)} · Chapter ${t.n} · ${datesLine(id)}</p></div>
-    ${statusPill(id)}
-    <button class="btn small" ${isUnlocked(id)?`data-open-lesson="${id}"`:`data-unlock="${id}"`}>${isUnlocked(id)?"Open":"Unlock"}</button>
-  </div>`;
+  return `<button class="next-up-item" style="${subjectStyle(a)}" data-open-lesson="${id}">
+    <i class="subject-dot" style="background:${subjectColor(a)}" aria-hidden="true"></i>
+    <span class="grow"><strong>${esc(t.title)}</strong>
+    <span class="muted small">${esc(a.short)} · Learn ${fmtShort(schedule[id].learn)} 20:00</span></span>
+  </button>`;
 }
 function renderHome() {
   const c = counts(), nid = nextLessonId(), nt = topicById[nid], na = topicArea[nid];
-  const cur = currentBlock(), cs = blockStats(cur), cr = blockRange(cur);
-  const lesson = lessonFor(nid);
+  const cur = currentBlock(), cs = blockStats(cur);
+  const vid = nextVideoId(), vt = topicById[vid], va = topicArea[vid];
+  const rem = nextReminder();
+  const curAreas = cur.areas.map(id => areaById[id]);
+  const progressFill = curAreas.length > 1
+    ? `background:linear-gradient(90deg,${subjectColor(curAreas[0])},${subjectColor(curAreas[1])})`
+    : `background:${subjectColor(curAreas[0])}`;
   $("#view-home").innerHTML = `
   <div class="hero">
-    <p class="eyebrow">Visual first · two subjects at a time · calm and steady</p>
-    <h1>Learn data engineering,<br>one clear picture at a time.</h1>
-    <p class="lede">396 chapters across 21 subjects, in 11 blocks — interview skills first, then the modern stack, production craft, AI-era data, and finally games.</p>
+    <h1>Data Engineering Dashboard</h1>
+    <p class="lede">Learning, YouTube and software — one calm overview.</p>
   </div>
 
-  <div class="home-now">
-    <article class="card now-card">
-      <p class="eyebrow">You are here</p>
-      <h2>Block ${cur.n} · ${esc(cur.title)}</h2>
-      <p class="muted">${cs.total} chapters · ${fmtShort(cr.start)} – ${fmtShort(cr.end)}</p>
-      <div class="progress-bar wide" role="progressbar" aria-valuenow="${cs.learned}" aria-valuemin="0" aria-valuemax="${cs.total}" aria-label="Current block progress"><i style="width:${(cs.learned/cs.total*100).toFixed(1)}%"></i></div>
-      <p class="small muted">${c.learned} learned · ${c.unlocked} unlocked · ${c.locked} still locked · ${c.ready} full lessons ready</p>
+  <div class="overview-grid">
+    <article class="card overview-card" style="${subjectStyle(na)}">
+      <p class="eyebrow">Learning</p>
+      <h2>${esc(cur.title)}</h2>
+      <p class="overview-next"><span class="subject-dots" aria-hidden="true">${curAreas.map(a=>`<i style="background:${subjectColor(a)}"></i>`).join("")}</span>
+        Next lesson: <strong>${esc(nt.title)}</strong></p>
+      <p class="muted small">${esc(na.short)} · Chapter ${nt.n} · ${datesLine(nid)}</p>
+      <div class="progress-bar wide" role="progressbar" aria-valuenow="${cs.learned}" aria-valuemin="0" aria-valuemax="${cs.total}" aria-label="Current block progress"><i style="width:${(cs.learned/cs.total*100).toFixed(1)}%;${progressFill}"></i></div>
+      <p class="small muted">${c.learned} learned · ${c.unlocked} unlocked · ${c.locked} locked</p>
+      <div class="overview-actions">
+        <button class="btn primary" ${isUnlocked(nid)?`data-open-lesson="${nid}"`:`data-unlock="${nid}"`}>${isUnlocked(nid)?"Continue learning":"Unlock & start"}</button>
+        <button class="link-btn" data-goto="roadmap">Roadmap</button>
+        <button class="link-btn" data-goto="subjects">Subjects</button>
+        <button class="link-btn" data-goto="practice">Coding Practice</button>
+      </div>
     </article>
-    <article class="card now-card next-card" style="--c:${subjectColor(na)}">
-      <p class="eyebrow">Next lesson</p>
-      <h2>${esc(nt.title)}</h2>
-      <p class="muted">${esc(na.name)} · Chapter ${nt.n} · ${datesLine(nid)}</p>
-      ${lesson && isUnlocked(nid) ? `<p class="next-idea">${esc(lesson.idea)}</p>` : ""}
-      <p><button class="btn primary" ${isUnlocked(nid)?`data-open-lesson="${nid}"`:`data-unlock="${nid}"`}>${isUnlocked(nid)?"Continue learning":"Unlock & start"}</button></p>
+
+    <article class="card overview-card" style="${subjectStyle(va)}">
+      <p class="eyebrow">YouTube</p>
+      <h2>${esc(vt.title)}</h2>
+      <p class="overview-next"><i class="subject-dot" style="background:${subjectColor(va)}" aria-hidden="true"></i>
+        Next video · ${esc(va.short)}</p>
+      <p class="muted small">${fmtDay(schedule[vid].video)} · Create 19:00 · Learn the evening before at 20:00</p>
+      <p class="small muted">396 videos planned, in sync with your learning.</p>
+      <div class="overview-actions">
+        <button class="btn primary" data-goto="channel">Open Channel</button>
+        <button class="link-btn" data-goto="reminders">Study Reminders${rem ? " · next " + fmtReminderDue(rem) : ""}</button>
+      </div>
+    </article>
+
+    <article class="card overview-card overview-business">
+      <p class="eyebrow">Software business</p>
+      <h2>Data Quality Alerts</h2>
+      <p class="overview-next">Lightweight data quality alerts for small data teams.</p>
+      <p class="small muted">Build once, help small teams catch bad data early.</p>
+      <div class="overview-actions">
+        <span class="pill good">Status: validating</span>
+        <button class="link-btn" data-goto="software">Join the waitlist →</button>
+      </div>
     </article>
   </div>
 
-  <div class="entry-cards">
-    <button class="card entry-card" data-goto="roadmap">
-      <span class="entry-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 7.5V12m0 0-7 4.5M12 12l7 4.5"/></svg></span>
-      <strong>Roadmap</strong><span>One tree per subject — where you are in it, and where it leads.</span>
-    </button>
-    <button class="card entry-card" data-goto="subjects">
-      <span class="entry-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19a2 2 0 0 1 2-2h13"/></svg></span>
-      <strong>Subjects</strong><span>21 subjects, chapter by chapter, explained visually.</span>
-    </button>
-    <button class="card entry-card" data-goto="practice">
-      <span class="entry-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m8 8-4 4 4 4m8-8 4 4-4 4"/></svg></span>
-      <strong>Coding Practice</strong><span>Type your answers, use hints, mark tasks done.</span>
-    </button>
-  </div>
-
-  ${mirrorCardsHtml()}
-
-  <div class="section-head"><h2>Coming up</h2>
-    <p>Learn at 20:00 the evening before each Mon/Wed/Fri video at 19:00. Holiday pause 25 Dec 2026 – 1 Jan 2027.</p></div>
-  <div class="row-list">${upcoming(3).map(lessonRow).join("")}</div>`;
+  <div class="next-strip">
+    <h2>Next up</h2>
+    <div class="next-up-list">${upcoming(3).map(nextUpItem).join("")}</div>
+  </div>`;
   bindCommon($("#view-home"));
 }
 
@@ -347,7 +399,7 @@ function renderRoadmap() {
     const [cls] = blockStatus(b);
     return `<button class="block-chip ${cls} ${b.n===area.block?"selected":""}" data-roadmap-block="${b.n}"
       aria-label="Block ${b.n}: ${esc(b.title)}${cls==="current"?" — current pair":""}">
-      <span class="block-chip-n">${b.n}</span><span>${esc(b.title)}</span>
+      <span class="block-chip-n">${b.n}</span><span class="block-dots" aria-hidden="true">${b.areas.map(id=>`<i style="background:${subjectColor(id)}"></i>`).join("")}</span><span>${esc(b.title)}</span>
       ${cls==="current"?'<span class="block-chip-here">now</span>':""}</button>`;
   }).join("");
 
@@ -355,7 +407,7 @@ function renderRoadmap() {
     <div class="selector-pair ${b.n===cur.n?"current-pair":""}">
       <span class="selector-block">Block ${b.n}${b.n===cur.n?" · now":b.n===cur.n+1?" · next":""}</span>
       ${b.areas.map(id => { const a = areaById[id]; return `
-        <button class="subject-select ${a.id===area.id?"selected":""}" style="--c:${subjectColor(a)}"
+        <button class="subject-select ${a.id===area.id?"selected":""}" style="${subjectStyle(a)}"
           data-roadmap-subject="${a.id}" aria-pressed="${a.id===area.id}">
           <i style="background:${subjectColor(a)}"></i>${esc(a.short)}<span>${a.topics.length} chapters</span>
         </button>`; }).join("")}
@@ -367,7 +419,7 @@ function renderRoadmap() {
     const icon = cls === "done" ? "✓" : t.n;
     return `<div class="tree-row chapter-row ${i%2===0?"left":"right"} ${cls}">
       <div class="tree-node" aria-hidden="true"><span>${icon}</span></div>
-      <button class="card tree-card chapter-card" style="--c:${subjectColor(area)}" data-roadmap-chapter="${t.id}"
+      <button class="card tree-card chapter-card" style="${subjectStyle(area)}" data-roadmap-chapter="${t.id}"
         aria-label="Chapter ${t.n}: ${esc(t.title)} — ${badge}. Open in Subjects">
         <span class="block-meta"><span class="pill ${cls==="current"?"here":cls==="done"?"good":""}">${badge}</span>
           <span class="pill">Chapter ${t.n}</span><span class="pill">${stageOf(t)}</span>
@@ -382,11 +434,10 @@ function renderRoadmap() {
   <div class="page-head">
     <p class="eyebrow">Roadmap</p>
     <h1>One tree per subject</h1>
-    <p class="lede">Two subjects grow at a time. You are on <strong>Block ${cur.n} · ${esc(cur.title)}</strong> —
-      pick a subject and follow its chapters from root to crown.</p>
+    <p class="lede">You are on <strong>Block ${cur.n} · ${esc(cur.title)}</strong>. Pick a subject and follow its chapters from root to crown.</p>
   </div>
 
-  <div class="block-context" aria-label="Two-subject block order">${blockContext}</div>
+  <div class="block-context" aria-label="Block order">${blockContext}</div>
 
   <div class="card subject-selector">
     <p class="eyebrow">Choose a subject</p>
@@ -394,7 +445,7 @@ function renderRoadmap() {
     <p class="muted small">Later, after the 396: ${DATA.laterAreas.map(l=>esc(l.name)).join(" · ")}.</p>
   </div>
 
-  <div class="subject-tree-head" style="--c:${subjectColor(area)}">
+  <div class="subject-tree-head" style="${subjectStyle(area)}">
     <span class="swatch big" style="background:${subjectColor(area)}"></span>
     <div>
       <h2>${esc(area.name)}</h2>
@@ -406,7 +457,7 @@ function renderRoadmap() {
     </div>
   </div>
 
-  <div class="tree subject-tree" style="--c:${subjectColor(area)}">
+  <div class="tree subject-tree" style="${subjectStyle(area)}">
     <div class="tree-start"><p><strong>Start</strong> · ${esc(area.short)} foundations</p></div>
     ${nodes}
     <div class="tree-destination subject-destination">
@@ -458,14 +509,14 @@ function renderSubjects() {
     const expanded = q ? topics.length > 0 : ui.expanded === a.id;
     if (q && !topics.length) return "";
     return `<div class="subject-group">
-      <button class="area-btn ${expanded?"selected":""}" data-area="${a.id}" aria-expanded="${expanded}">
+      <button class="area-btn ${expanded?"selected":""}" style="${subjectStyle(a)}" data-area="${a.id}" aria-expanded="${expanded}">
         <span class="swatch" style="background:${subjectColor(a)}"></span>
         <span class="grow"><span class="name">${esc(a.short)}</span>
         <span class="meta">Block ${a.block} · ${st.learned}/${st.total} learned · ${st.locked} locked</span></span>
         <span class="chev" aria-hidden="true">›</span>
       </button>
       ${expanded ? `<ul class="topic-list">${topics.map(t=>`
-        <li><button class="topic-row ${ui.selected===t.id?"current":""}" style="--c:${subjectColor(a)}" data-topic="${t.id}"
+        <li><button class="topic-row ${ui.selected===t.id?"current":""}" style="${subjectStyle(a)}" data-topic="${t.id}"
           aria-label="${esc(t.title)} — ${isUnlocked(t.id)?"unlocked":"locked"}">
           <span class="num">${t.n}</span>${lockSvg(isUnlocked(t.id))}
           <span class="grow"><span class="t">${esc(t.title)}</span><span class="cap">${esc(chapterCaption(t))}</span></span>
@@ -538,7 +589,7 @@ function practiceList(id, lesson) {
 function renderReader(id) {
   const t = topicById[id], a = topicArea[id];
   if (!isUnlocked(id)) {
-    return `<article class="card reader locked-hero">${tagBlock(a)}<div class="reader-inner">
+    return `<article class="card reader locked-hero" style="${subjectStyle(a)}">${tagBlock(a)}<div class="reader-inner">
       <p class="big-lock-wrap">${lockSvg(false).replace('class="lock-ic','class="big-lock')}</p>
       <p class="eyebrow">${esc(a.name)} · Chapter ${t.n} · ${stageOf(t)}</p>
       <h2>${esc(t.title)}</h2>
@@ -558,7 +609,7 @@ function renderReader(id) {
     ? lesson.interviewQuestions
     : [{ question: lesson.interviewQ, answer: lesson.interviewA, followUp: "" }];
   const practice = practiceList(id, lesson);
-  return `<article class="card reader">${tagBlock(a)}<div class="reader-inner">
+  return `<article class="card reader" style="${subjectStyle(a)}">${tagBlock(a)}<div class="reader-inner">
     <p class="eyebrow">${esc(a.name)} · Chapter ${t.n} · ${stageOf(t)} · Block ${a.block}</p>
     <h2>${esc(t.title)}</h2>
     <p class="muted reader-dates">${datesLine(id)} ${statusPill(id)}
@@ -719,7 +770,7 @@ function renderPractice() {
   const doneCount = tasks.filter(t=>(state.practice[t.id]||{}).done).length;
   const left = shown.map(t=>{
     const p = state.practice[t.id] || {};
-    return `<li><button class="task-row ${ui.practiceSelected===t.id?"current":""}" style="--c:${subjectColor(t.area)}" data-task="${esc(t.id)}">
+    return `<li><button class="task-row ${ui.practiceSelected===t.id?"current":""}" style="${subjectStyle(t.area)}" data-task="${esc(t.id)}">
       <span class="task-check ${p.done?"done":""}" aria-hidden="true">${p.done?"✓":""}</span>
       <span class="grow"><span class="t">${esc(t.prompt.length>110?t.prompt.slice(0,110)+"…":t.prompt)}</span>
       <span class="cap">${esc(t.area.short)} · Ch ${t.topic.n} · ${esc(t.type)}${p.done?" · done":""}</span></span>
@@ -728,7 +779,7 @@ function renderPractice() {
   let right = '<div class="card empty">No practice tasks in this filter yet.</div>';
   if (task) {
     const p = state.practice[task.id] || {};
-    right = `<article class="card practice-detail" style="--c:${subjectColor(task.area)}">
+    right = `<article class="card practice-detail" style="${subjectStyle(task.area)}">
       <p class="eyebrow">${esc(task.area.name)} · Chapter ${task.topic.n} · ${esc(task.type)}</p>
       <h2>${esc(task.topic.title)}</h2>
       <p class="task-prompt">${esc(task.prompt)}</p>
@@ -819,25 +870,6 @@ function fmtReminderDue(r) {
   return fmtDay(dstr(d)) + " · " +
     String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
 }
-function mirrorCardsHtml() {
-  const vid = nextVideoId(), vt = topicById[vid], va = topicArea[vid];
-  const rem = nextReminder();
-  return `
-  <div class="mirror-cards">
-    <button class="card mirror-card" data-goto="channel" style="--c:${subjectColor(va)}">
-      <span class="eyebrow">Channel · next video</span>
-      <strong>${esc(vt.title)}</strong>
-      <span>${esc(va.short)} · ${fmtDay(schedule[vid].video)} · Create 19:00</span>
-      <span class="mirror-link">Open Channel →</span>
-    </button>
-    <button class="card mirror-card" data-goto="reminders">
-      <span class="eyebrow">Study Reminders · next</span>
-      <strong>${rem ? esc(rem.title) : "All caught up"}</strong>
-      <span>${rem ? esc(rem.list) + " · " + fmtReminderDue(rem) : "No upcoming study reminders in this mirror."}</span>
-      <span class="mirror-link">Open Study Reminders →</span>
-    </button>
-  </div>`;
-}
 function mondayOf(dateStr) {
   const d = parseDay(dateStr);
   const shift = (d.getDay() + 6) % 7; // Monday = 0
@@ -846,7 +878,7 @@ function mondayOf(dateStr) {
 function channelRow(id) {
   const t = topicById[id], a = topicArea[id], sc = schedule[id];
   const status = channelStatus(id);
-  return `<div class="row-item channel-row" style="--c:${subjectColor(a)}">
+  return `<div class="row-item channel-row" style="${subjectStyle(a)}">
     <div class="channel-date"><strong>${fmtShort(sc.video)}</strong><span>${DAYS[parseDay(sc.video).getDay()]}</span></div>
     <div class="grow"><strong class="serif row-title">${esc(t.title)}</strong>
       <p class="muted small">${sc.special
@@ -874,7 +906,7 @@ function renderChannel() {
     <div class="row-list">${list.map(channelRow).join("")}</div>`).join("");
   const playlists = DATA.areas.map(a => {
     const ready = a.topics.filter(t => hasFullLesson(t.id)).length;
-    return `<button class="card playlist-card" data-open-area="${a.id}" style="--c:${subjectColor(a)}">
+    return `<button class="card playlist-card" data-open-area="${a.id}" style="${subjectStyle(a)}">
       <span class="swatch" style="background:${subjectColor(a)}"></span>
       <strong>${esc(a.short)}</strong>
       <span>${a.topics.length} videos · Block ${a.block}${ready ? ` · ${ready} lesson${ready===1?"":"s"} ready` : ""}</span>
@@ -886,7 +918,7 @@ function renderChannel() {
     <h1>Data Engineering</h1>
     <p class="lede">The public video plan, in sync with Subjects: learn at 20:00 the evening before, create Mon/Wed/Fri at 19:00. Holiday pause 25 Dec 2026 – 1 Jan 2027.</p>
   </div>
-  <article class="card now-card next-card channel-next" style="--c:${subjectColor(va)}">
+  <article class="card now-card next-card channel-next" style="${subjectStyle(va)}">
     <p class="eyebrow">Next video</p>
     <h2>${esc(vt.title)}</h2>
     <p class="muted">${esc(va.name)} · ${datesLine(vid)} · ${channelStatus(vid)}</p>
@@ -910,6 +942,9 @@ function renderChannel() {
     const s2 = $("#channelSearch"); s2.focus(); try { s2.setSelectionRange(pos,pos); } catch(e) {}
   });
 }
+function reminderArea(list) {
+  return DATA.areas.find(a => a.short === list || a.name === list || a.id === list.toLowerCase()) || null;
+}
 function renderReminders() {
   const all = studyReminders();
   const lists = [...new Set(all.map(r => r.list))];
@@ -918,21 +953,26 @@ function renderReminders() {
     (ui.reminderFilter === "all" || r.list === ui.reminderFilter) &&
     (!q || r.title.toLowerCase().includes(q) || r.list.toLowerCase().includes(q)));
   const next = nextReminder();
-  const countsByList = lists.map(list =>
-    `<span class="chip">${esc(list)} · ${all.filter(r => r.list === list).length}</span>`).join("");
-  const rows = filtered.map(r => `
-    <div class="row-item reminder-row ${r.completed ? "done" : ""}">
+  const countsByList = lists.map(list => {
+    const a = reminderArea(list);
+    return `<span class="chip reminder-chip" ${a ? `style="${subjectStyle(a)}"` : ""}>${a ? `<i class="subject-dot" style="background:${subjectColor(a)}" aria-hidden="true"></i>` : ""}${esc(list)} · ${all.filter(r => r.list === list).length}</span>`;
+  }).join("");
+  const rows = filtered.map(r => {
+    const a = reminderArea(r.list);
+    return `
+    <div class="row-item reminder-row ${r.completed ? "done" : ""}" ${a ? `style="${subjectStyle(a)};border-left:6px solid ${subjectColor(a)}"` : ""}>
       <div class="grow"><strong class="serif row-title">${esc(r.title)}</strong>
-        <p class="muted small">${esc(r.list)} · ${fmtReminderDue(r)}</p></div>
+        <p class="muted small">${a ? `<span class="reminder-list-tag" style="background:${subjectColor(a)};color:${subjectTextColor(a)}">${esc(r.list)}</span> ` : esc(r.list) + " · "}${fmtReminderDue(r)}</p></div>
       <span class="pill ${r.completed ? "good" : ""}">${r.completed ? "Done" : "Upcoming"}</span>
-    </div>`).join("");
+    </div>`;
+  }).join("");
   $("#view-reminders").innerHTML = `
   <div class="page-head compact">
     <p class="eyebrow">Study Reminders</p>
     <h1>Study schedule</h1>
     <p class="lede">A public mirror of the study learn/create reminders, updated by sync${PUBLIC.syncedAt ? " · synced " + fmtShort(PUBLIC.syncedAt) : ""}. Editing this page does not change Apple Reminders.</p>
   </div>
-  <article class="card now-card channel-next">
+  <article class="card now-card channel-next next-card" ${next && reminderArea(next.list) ? `style="${subjectStyle(reminderArea(next.list))}"` : ""}>
     <p class="eyebrow">Next reminder</p>
     <h2>${next ? esc(next.title) : "All caught up"}</h2>
     <p class="muted">${next ? esc(next.list) + " · " + fmtReminderDue(next) : "No upcoming study reminders in this mirror."}</p>
@@ -940,7 +980,7 @@ function renderReminders() {
   </article>
   <div class="filters" role="group" aria-label="Filter by list">
     <button class="filter-btn" data-rfilter="all" aria-pressed="${ui.reminderFilter==="all"}">All · ${all.length}</button>
-    ${lists.map(list => `<button class="filter-btn" data-rfilter="${esc(list)}" aria-pressed="${ui.reminderFilter===list}">${esc(list)} · ${all.filter(r=>r.list===list).length}</button>`).join("")}
+    ${lists.map(list => { const a = reminderArea(list); return `<button class="filter-btn" data-rfilter="${esc(list)}" aria-pressed="${ui.reminderFilter===list}">${a ? `<i class="subject-dot" style="background:${subjectColor(a)}" aria-hidden="true"></i> ` : ""}${esc(list)} · ${all.filter(r=>r.list===list).length}</button>`; }).join("")}
   </div>
   <div class="mirror-search">
     <label class="sr-only" for="reminderSearch">Search study reminders</label>
@@ -961,7 +1001,62 @@ function renderReminders() {
   });
 }
 
-/* ---------- light/dark theme (white+blue / black+blue) ---------- */
+
+/* ---------- Software waitlist + Contact (Google Forms backed) ---------- */
+function formAction(url, label, fallbackView) {
+  if (url) return `<a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener">${label}</a>`;
+  return `<button class="btn primary" data-goto="${fallbackView}">${label}</button>
+    <p class="muted small opening-note">Opening soon — check back shortly.</p>`;
+}
+function renderSoftware() {
+  $("#view-software").innerHTML = `
+  <div class="page-head compact">
+    <p class="eyebrow">Software · Waitlist</p>
+    <h1>Data Quality Alerts</h1>
+    <p class="lede">Lightweight data quality alerts for small data teams — know when your data breaks, before your dashboards do.</p>
+  </div>
+  <div class="watch-grid">
+    <article class="card watch-card"><h2>Stale tables</h2>
+      <p class="muted">A pipeline quietly stops landing data. You hear about it first, not your stakeholders.</p></article>
+    <article class="card watch-card"><h2>Null spikes</h2>
+      <p class="muted">A column suddenly fills with missing values. Catch the spike the day it starts.</p></article>
+    <article class="card watch-card"><h2>Schema changes</h2>
+      <p class="muted">A column is renamed or dropped upstream. See exactly what changed, and when.</p></article>
+  </div>
+  <article class="card waitlist-card">
+    <p class="eyebrow">Join the waitlist</p>
+    <h2>Be first in when it opens</h2>
+    <p class="muted">Status: in development / validating. Get launch updates by email — no spam, just the launch and founding access.</p>
+    <div class="price-row">
+      <div class="price"><strong>€29<span>/month</span></strong><span>Founding price, planned for waitlist members</span></div>
+      <div class="price"><strong>€49<span>/month</span></strong><span>Standard price, planned</span></div>
+    </div>
+    <div class="overview-actions">
+      ${formAction(WAITLIST_FORM_URL, "Join the waitlist", "contact")}
+    </div>
+  </article>`;
+  bindCommon($("#view-software"));
+}
+function renderContact() {
+  $("#view-contact").innerHTML = `
+  <div class="page-head compact">
+    <p class="eyebrow">Contact</p>
+    <h1>Contact</h1>
+    <p class="lede">Questions about data engineering, the channel, or Data Quality Alerts? Send a message — I'll reply by email.</p>
+  </div>
+  <article class="card waitlist-card">
+    <h2>Send a message</h2>
+    <p class="muted">One short form, straight to my inbox. I'll reply by email.</p>
+    <div class="overview-actions">
+      ${formAction(CONTACT_FORM_URL, "Send a message", "software")}
+    </div>
+    <p class="muted small contact-alt">Also on GitHub:
+      <a href="https://github.com/kartikay89" rel="noopener">github.com/kartikay89</a></p>
+  </article>`;
+  bindCommon($("#view-contact"));
+}
+
+/* ---------- light/dark theme (white background / black background) ---------- */
 const THEME_KEY = "kartikay-dashboard-theme";
 function applyTheme(theme, persist) {
   const next = theme === "dark" ? "dark" : "light";
@@ -1018,7 +1113,8 @@ function bindCommon(root) {
 }
 function render() {
   ({ home:renderHome, roadmap:renderRoadmap, subjects:renderSubjects, practice:renderPractice,
-     channel:renderChannel, reminders:renderReminders })[ui.view]();
+     channel:renderChannel, reminders:renderReminders,
+     software:renderSoftware, contact:renderContact })[ui.view]();
 }
 document.querySelectorAll("[data-nav]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.nav)));
 $("#brandHome").addEventListener("click",()=>go("home"));
