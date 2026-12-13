@@ -2317,69 +2317,394 @@ window.LEARNING_DATA = {
  ],
  "lessons": {
   "sql-8": {
-   "code": "-- Orders: 101, 102, 103\n-- Customers: 1, 2, 3\nSELECT\n  o.order_id,\n  o.amount,\n  o.status,\n  c.customer_name\nFROM orders AS o\nINNER JOIN customers AS c\n  ON o.customer_id = c.customer_id\nORDER BY o.order_id;\n-- Result: 101 and 102 only",
-   "codeTitle": "inner_join.sql",
+   "code": "-- Only matched pairs survive\nSELECT\n  o.order_id,\n  o.amount,\n  o.status,\n  c.name AS customer_name\nFROM orders AS o\nINNER JOIN customers AS c\n  ON c.customer_id = o.customer_id\nORDER BY o.order_id;",
+   "codeTitle": "inner_join_orders.sql",
+   "commonMistakes": [
+    {
+     "fix": "An inner join preserves neither side. Only orders with a matching customer appear, so order 103 is excluded.",
+     "mistake": "Assuming every order survives because orders is written on the left of the join."
+    },
+    {
+     "fix": "Check for duplicate customer_id values before joining. A duplicate Asha row would make order 101 appear twice and inflate its amount.",
+     "mistake": "Joining to a lookup table without checking whether its join key is unique."
+    },
+    {
+     "fix": "NULL means unknown, so NULL = NULL is not true. Find and handle missing keys explicitly before relying on the join.",
+     "mistake": "Expecting NULL customer_id values to match each other."
+    },
+    {
+     "fix": "Always state the matching keys in ON and sanity-check the row count. Three orders joined to three customers without a condition would produce nine pairs.",
+     "mistake": "Forgetting the ON condition and pairing every order with every customer."
+    }
+   ],
+   "deepDive": [
+    {
+     "body": "An inner join compares rows from two tables using the condition after ON, usually equality between keys. Here orders.customer_id is compared with customers.customer_id. Order 101 finds customer 1, Asha, so the database builds one combined row carrying 1200, completed, and Asha. Order 102 finds customer 2, Ben, so it also survives, even though its amount is missing.\n\nThe amount and status play no part in matching unless you add them to the condition. That separation matters because a row can look perfectly valid on its own yet fail the join. Survival depends only on finding at least one partner row that makes the ON condition true.",
+     "diagram": {
+      "caption": "Order 101 matches Asha and order 102 matches Ben on customer_id.",
+      "kind": "join",
+      "nodes": [
+       "Order 101",
+       "customer_id 1",
+       "Asha matches",
+       "Combined row"
+      ],
+      "title": "Keys find partners"
+     },
+     "heading": "Matching decides survival"
+    },
+    {
+     "body": "Order 103 points to customer 99, but customers contains only 1, 2, and 3. No comparison can become true, so order 103 produces no output row at all. Its amount of 45 and completed status do not rescue it. Customer 3, Cara, disappears for the mirror reason: she has no order, so she never finds a partner either.\n\nA missing key behaves even more strictly because NULL means unknown, not a value that can equal another NULL. If an order had customer_id NULL, it would not match a customer whose id was also NULL. Inner joins therefore remove orphans and empty groups without warning, which is useful only when that removal is intended.",
+     "diagram": {
+      "caption": "Order 103 and Cara produce no pair, so neither reaches the result.",
+      "kind": "join",
+      "nodes": [
+       "Order 103",
+       "Customer 99 missing",
+       "No pair",
+       "Row disappears"
+      ],
+      "title": "No partner, no row"
+     },
+     "heading": "Unmatched rows quietly disappear"
+    },
+    {
+     "body": "An inner join produces one output row for every matching pair, not one row per order. If customers accidentally held two rows for customer 1, order 101 would match both copies of Asha. The result would contain order 101 twice, each showing 1200. A later SUM(amount) would report 2400 for that order, even though only one real order exists.\n\nThis is called join multiplication, and it often hides behind a table whose grain was misunderstood. Before joining, ask what one row represents and whether the join key is unique on the side you expect to be a lookup. If it is not unique, deduplicate deliberately or aggregate before the join, rather than repairing inflated totals afterwards.",
+     "diagram": {
+      "caption": "Two customer rows for Asha make order 101 appear twice at 1200.",
+      "kind": "quality",
+      "nodes": [
+       "Order 101 once",
+       "Two Asha rows",
+       "Two matches",
+       "SUM becomes 2400"
+      ],
+      "title": "One order, twice"
+     },
+     "heading": "Duplicates multiply your rows"
+    },
+    {
+     "body": "Choose an inner join when the question is only about pairs that definitely exist, such as completed orders with a known customer. The result is clean because incomplete pairs are excluded, and downstream code does not need to handle missing customer names. That cleanliness is also the risk, because excluded rows leave no trace in the output.\n\nChoose a left join when every order must remain visible, with missing customer details shown as NULL. That makes orphan order 103 easy to spot and count. A sound pattern is to report with the join that matches the business question, then run a separate unmatched-row check so silent disappearance becomes a measured decision.",
+     "diagram": {
+      "caption": "Inner hides orphan order 103, while left keeps it with NULL details.",
+      "kind": "join",
+      "nodes": [
+       "All orders",
+       "Inner: matches only",
+       "Left: 103 stays",
+       "Choose by question"
+      ],
+      "title": "Inner or left"
+     },
+     "heading": "Choosing inner on purpose"
+    },
+    {
+     "body": "At scale, the engine must bring matching keys together, often by hashing one side and probing it with the other, or by shuffling rows across machines in a distributed system. A very common customer_id creates skew, because many orders gather in one place. Duplicate keys make this worse by multiplying pairs before any aggregation can reduce them.\n\nProduction safety comes from reconciliation around the join. Compare row counts and key counts before and after, count unmatched orders such as 103, and check whether customer_id is unique where uniqueness is expected. These small checks turn a silent filter into an observable contract and catch broken reference data early.",
+     "diagram": {
+      "caption": "Matching keys are brought together, so skew and duplicates can overload one place.",
+      "kind": "shuffle",
+      "nodes": [
+       "Orders by key",
+       "Customers by key",
+       "Hash or shuffle",
+       "Pairs checked",
+       "Reconcile counts"
+      ],
+      "title": "Matching keys gather"
+     },
+     "heading": "Scale, skew and reconciliation"
+    }
+   ],
    "diagram": {
-    "caption": "See orders 101 and 102 stay, while unmatched order 103 and customer Cara fade away.",
+    "caption": "Orders 101 and 102 find customers, while order 103 and Cara disappear.",
     "kind": "join",
     "nodes": [
-     "Orders 101–103",
-     "Asha, Ben, Cara",
+     "Orders 101-103",
      "Match customer_id",
-     "Only 101, 102"
+     "101 Asha survives",
+     "102 Ben survives",
+     "103 disappears"
     ],
-    "title": "Only Matches Survive"
+    "title": "Only matches survive"
    },
-   "example": "Customers are 1 Asha, 2 Ben, and 3 Cara, while order 101 belongs to customer 1, order 102 belongs to customer 2, and order 103 belongs to customer 4. The join returns order 101 (1200, completed) with Asha and order 102 (amount missing, pending) with Ben. Order 103 (45, completed) disappears because customer 4 is absent, and Cara disappears because she has no order.",
-   "exercise": "Create the orders and customers from the example, run the INNER JOIN, and note which rows vanish from each side. Then add customer 4, run the query again, and explain why order 103 returns while Cara still does not.",
-   "explanation": "An INNER JOIN combines two tables by matching values in a shared key, such as customer_id. A row appears in the result only when that key finds a partner in the other table. Unmatched rows from either side are left out, with no error and no placeholder row. This makes INNER JOIN useful for clean matched records, but risky when missing reference data should still be reported. Checking row counts before and after the join helps reveal silent loss.",
-   "idea": "An INNER JOIN keeps only rows with a match on both sides, so unmatched rows disappear without warning.",
-   "interviewA": "I would compare row counts and use an anti-join or LEFT JOIN with a NULL check to list the unmatched orders and customers. Then I would check for missing reference data, mistyped keys, and NULL join keys, because NULL never matches NULL. I would also check duplicate keys on the lookup side, since duplicates can multiply rows rather than remove them. The join stays INNER only if the business rule truly requires a match on both sides.",
-   "interviewQ": "Your INNER JOIN returns fewer rows than the orders table, yet no error occurs. How do you investigate whether that loss is correct?",
+   "example": "Orders hold 101 for customer 1 with amount 1200 and completed status, 102 for customer 2 with amount missing and pending status, and 103 for customer 99 with amount 45 and completed status. Customers hold 1 Asha, 2 Ben, and 3 Cara, so the inner join returns 101 with Asha and 102 with Ben. Order 103 disappears because customer 99 is absent, and Cara disappears because she has no order.",
+   "exercise": "Create the orders and customers tables from the example, predict the inner join result on paper, then run the query and compare it row by row. Add a second customer row for Asha, run it again, and explain why order 101 now appears twice before removing the duplicate.",
+   "explanation": "An inner join combines rows from two tables only when the join condition is true for a pair. It compares keys such as customer_id, builds a wider row for every match, and produces nothing for rows without a partner. Because unmatched rows vanish from both sides, the result answers a narrower question than either table alone. That makes inner joins clean for confirmed relationships but risky when missing reference data should be noticed. The key habit is to predict which rows survive before trusting the output.",
+   "idea": "An inner join keeps only row pairs whose keys match, so unmatched rows disappear from both tables.",
+   "interviewA": "I would compare order counts and amount totals before and after the join to measure exactly what changed. Then I would use a left join and filter for missing customers to list orphans, such as order 103 with amount 45, and check for NULL or mistyped customer keys. I would also verify that customer_id is unique in customers, because duplicates would inflate rather than reduce the result. The fix depends on the contract: repair the reference data, quarantine orphans, or use a left join if every order must remain visible.",
+   "interviewQ": "Your daily revenue drops after joining orders to customers. How do you investigate whether an inner join is responsible?",
+   "interviewQuestions": [
+    {
+     "answer": "I would compare order counts and amount totals before and after the join to measure exactly what changed. Then I would use a left join and filter for missing customers to list orphans, such as order 103 with amount 45, and check for NULL or mistyped customer keys. I would also verify that customer_id is unique in customers, because duplicates would inflate rather than reduce the result. The fix depends on the contract: repair the reference data, quarantine orphans, or use a left join if every order must remain visible.",
+     "followUp": "How would you make this check run automatically in a production pipeline?",
+     "question": "Your daily revenue drops after joining orders to customers. How do you investigate whether an inner join is responsible?"
+    },
+    {
+     "answer": "An inner join returns only pairs that match, so order 103 and Cara both disappear from our example. A left join returns every row from the left table and fills missing right-side columns with NULL, so order 103 would remain visible if orders were on the left. I would choose inner when only confirmed relationships belong in the answer. I would choose left when completeness matters or when unmatched rows need auditing.",
+     "followUp": "What would a full outer join reveal that a left join would still hide?",
+     "question": "What is the difference between an inner join and a left join, and when would you choose each?"
+    },
+    {
+     "answer": "Order 101 matches both Asha rows, so it appears twice with amount 1200 each time. Order 102 matches Ben once and contributes a NULL amount, which SUM ignores. Order 103 matches nobody and disappears. The join returns three rows and SUM(amount) is 2400, which shows how duplicate lookup keys inflate results.",
+     "followUp": "How would you detect and prevent this duplication before the join runs?",
+     "question": "Customers accidentally contains two rows for Asha with customer_id 1. Orders contains 101 for customer 1, 102 for customer 2, and 103 for customer 99. How many rows does the inner join return, and what is SUM(amount)?"
+    },
+    {
+     "answer": "No, because NULL represents an unknown value rather than a value that can be equal to another NULL. The comparison NULL = NULL evaluates to unknown, and an inner join keeps only pairs where the condition is true. The order therefore disappears from the result. Missing keys should be counted and handled deliberately instead of being left to vanish silently.",
+     "followUp": "How would you find orders with missing customer keys before they reach the join?",
+     "question": "An order has customer_id NULL and a customer row also has customer_id NULL. Will an inner join on customer_id match them?"
+    },
+    {
+     "answer": "The engine must bring matching keys together, so a dominant customer_id creates skew and overloads the worker handling that key. If customers is small, broadcasting it can avoid shuffling the huge orders table. I would also check customer_id for duplicates, because multiplication would worsen both skew and totals. Pre-aggregating orders by customer can help when the business question allows it, and reconciliation counts should confirm that no rows vanished unexpectedly.",
+     "followUp": "How would you tell from job metrics whether the problem is skew or duplicate keys?",
+     "question": "You must join a huge orders table to customers in a distributed engine, and one customer_id dominates. What problems do you expect and what do you do?"
+    },
+    {
+     "answer": "Use customer_id in the ON condition so only matched pairs are returned. Aliases keep the origin of each column clear.\n\n```sql\nSELECT o.order_id, o.amount, o.status,\n       c.name AS customer_name\nFROM orders AS o\nINNER JOIN customers AS c\n  ON c.customer_id = o.customer_id\nORDER BY o.order_id;\n```\n\nOrder 103 is excluded because customer 99 has no customer row, while order 102 remains despite its missing amount.",
+     "followUp": "How would you change the query to list only the unmatched orders instead?",
+     "question": "Write a query that returns order_id, amount, status, and customer_name for orders that have a matching customer, sorted by order_id."
+    }
+   ],
    "notice": [
-    "Notice order 103 vanishes without a matching customer.",
-    "Notice Cara vanishes without a matching order.",
-    "Notice order 102 stays despite its missing amount."
+    "Notice order 103 vanishes despite being completed.",
+    "Notice Cara vanishes with no matching order.",
+    "Notice order 102 survives despite missing amount.",
+    "Notice matching uses customer_id, not amount."
    ],
-   "picture": "Picture a dance floor where each order needs its customer as a partner. Anyone left without a partner quietly leaves the floor.",
+   "picture": "Picture a dance floor where each order needs a named partner before entering. Anyone left without a partner quietly leaves, however important they looked alone.",
+   "practiceQuestions": [
+    {
+     "hint": "Look at customer_id on each order rather than amount or status.",
+     "modelAnswer": "Order 102 has customer_id 2, which matches Ben, so the pair survives even though the amount is missing. Order 103 has customer_id 99, which has no matching customer row, so it produces no pair and disappears despite being completed with amount 45.",
+     "question": "In your own words, why does order 102 remain in the inner join result while order 103 disappears?"
+    },
+    {
+     "hint": "Pair each order with a customer, then check which customers remain unpaired.",
+     "modelAnswer": "The result has two rows: order 101, amount 1200, completed, Asha; and order 102, amount NULL, pending, Ben. Order 103 is excluded because customer 99 does not exist, and Cara is excluded because she has no order.",
+     "question": "Orders are 101 for customer 1 with amount 1200 and completed status, 102 for customer 2 with amount NULL and pending status, and 103 for customer 99 with amount 45 and completed status. Customers are 1 Asha, 2 Ben, and 3 Cara. Predict the exact inner join result on customer_id."
+    },
+    {
+     "hint": "Join orders to customers and put the key equality in ON.",
+     "modelAnswer": "```sql\nSELECT o.order_id, o.amount,\n       c.name AS customer_name\nFROM orders AS o\nINNER JOIN customers AS c\n  ON c.customer_id = o.customer_id\nORDER BY o.order_id;\n```\nThis returns order 101 with Asha and order 102 with Ben.",
+     "question": "Write a SQL query that returns order_id, amount, and customer_name for matched orders and customers only."
+    },
+    {
+     "hint": "Check which table each side of the equality comes from.",
+     "modelAnswer": "Both sides of the condition come from customers, so the condition is true for every pairing instead of comparing each order with each customer. The query returns nine rows, pairing every order with every customer. The condition should be ON c.customer_id = o.customer_id.",
+     "question": "Spot the bug: SELECT * FROM orders o INNER JOIN customers c ON c.customer_id = c.customer_id; There are three orders and three customers. What goes wrong?"
+    },
+    {
+     "hint": "Compare the orders table with the joined result and look for unmatched keys.",
+     "modelAnswer": "I would compare counts and totals before and after the join, then use a left join filtered to missing customers to confirm that order 103 is an orphan pointing to customer 99. Possible fixes are to repair or add the missing customer reference data, or to use a left join and quarantine unmatched orders so they stay visible. The right choice depends on whether every order must appear in the report.",
+     "question": "Finance reports that joined revenue is 45 lower than revenue in the orders table, and order 103 is completed with amount 45. What do you check, and what are two possible fixes?"
+    },
+    {
+     "hint": "Count matching pairs rather than distinct orders.",
+     "modelAnswer": "Order 101 matches both Asha rows and appears twice, order 102 matches Ben once, and order 103 matches nobody. The join returns three rows. SUM(amount) is 2400 because 1200 is counted twice and the NULL amount on order 102 is ignored.",
+     "question": "Customers now contains two identical rows for Asha with customer_id 1, alongside Ben with customer_id 2. Using the usual orders, how many rows does the inner join return and what is SUM(amount)?"
+    }
+   ],
    "teachBack": [
-    "Why do order 103 and Cara both disappear from the result?",
-    "Why does order 102 stay even though its amount is missing?",
-    "How would you prove whether the lost rows are expected?"
+    "Why does order 103 disappear while order 102 survives?",
+    "How can duplicate customer rows inflate SUM(amount) after an inner join?",
+    "When would you choose a left join instead of an inner join?"
    ],
-   "videoVisual": "On a black background, two dark-glass tables glide towards each other and matching customer_id cells glow soft green. Rows 101 and 102 lock together in the centre, while order 103 and Cara dim and slide away as the voice asks where they went. Keep the frame clean, with no top labels, no dock, and no falling stars."
+   "videoVisual": "On a black dark-glass background, three glowing order cards sit on the left and three customer cards sit on the right. Bright lines connect order 101 to Asha and order 102 to Ben, and each matched pair glides into the centre and merges into one wider card while the voice points out that matching uses customer_id alone. Order 103 reaches towards an empty space, dims, and slides away, and Cara fades out on the other side. The missing amount on order 102 stays clearly visible as its card survives, showing that a NULL amount does not block a match."
   },
   "databricks-1": {
-   "code": "-- Lakehouse: a table on files\nCREATE TABLE orders (\n  order_id INT,\n  amount DECIMAL(10, 2),\n  status STRING\n)\nUSING DELTA\nLOCATION 's3://lake/orders/';\nINSERT INTO orders VALUES\n  (101, 1200, 'completed'),\n  (102, NULL, 'pending'),\n  (103, 45, 'completed');",
+   "code": "-- Files underneath, table rules on top\nCREATE TABLE orders (\n  order_id INT, amount INT, status STRING\n) USING DELTA LOCATION '/data/orders';\n\nINSERT INTO orders VALUES\n  (101, 1200, 'completed'),\n  (102, NULL, 'pending'),\n  (103, 45, 'completed');\n\nSELECT SUM(amount) AS completed_total\nFROM orders WHERE status = 'completed';",
    "codeTitle": "lakehouse_orders.sql",
+   "commonMistakes": [
+    {
+     "fix": "A lakehouse needs a table format with transactions, schema enforcement and governance above the files. Storage alone is still just a lake.",
+     "mistake": "Calling any folder of cloud files a lakehouse."
+    },
+    {
+     "fix": "Storage may be cheap, but repeated scans, duplicate files and manual cleaning can make queries and people expensive. Judge total operating cost, not storage cost alone.",
+     "mistake": "Assuming a lake is cheap, so the whole platform will be cheap."
+    },
+    {
+     "fix": "Land varied raw data in a lake or lakehouse raw area, then model the parts needed for trusted reporting. Keep the original events for replay and exploration.",
+     "mistake": "Forcing every raw click event into a warehouse table before anyone knows its use."
+    },
+    {
+     "fix": "Table rules help, but keys, duplicate checks, access control and clear ownership still decide whether order 101 is trusted. The format supports good design rather than replacing it.",
+     "mistake": "Thinking a lakehouse removes the need for data modelling and quality checks."
+    }
+   ],
+   "deepDive": [
+    {
+     "body": "A warehouse is built around tables with a fixed shape, known as a schema. Orders, customers and payments are cleaned and modelled before loading, so order 101 arrives as amount 1200 with status completed, and order 102 arrives with a NULL amount and status pending. That discipline makes SQL fast and predictable for dashboards, finance reports and repeated business questions.\n\nThe cost is rigidity and preparation. Raw click events, documents or a new field may not fit the model, so teams either delay loading them or keep another system beside the warehouse. Warehouses also tend to store a curated copy rather than every raw detail, which is excellent for trusted reporting but weaker for exploration, replay and machine learning features that need the original events.",
+     "diagram": {
+      "caption": "Clean rows fit one known table shape before reporting.",
+      "kind": "table",
+      "nodes": [
+       "orders table",
+       "101 1200 completed",
+       "102 NULL pending",
+       "103 45 completed",
+       "SQL dashboards"
+      ],
+      "title": "Warehouse Table Shape"
+     },
+     "heading": "Warehouse Means Strict Tables"
+    },
+    {
+     "body": "A data lake stores files in object storage much as they arrived, such as CSV orders, JSON clicks and exported customer records. Because structure is applied when data is read, teams can land new sources quickly and ask questions later that nobody planned at ingestion time. Storage is usually cheap, and Spark or similar engines can process the same raw files for exploration and machine learning.\n\nThe weakness is trust. Without enforced schema, transactions or a clear catalogue, duplicate order files can double-count order 101, a renamed amount field can break queries, and nobody knows which copy is approved. A lake can therefore become a data swamp, where data is present but slow, inconsistent and hard to govern.",
+     "diagram": {
+      "caption": "Different file types land together before structure is imposed.",
+      "kind": "formats",
+      "nodes": [
+       "CSV orders",
+       "JSON clicks",
+       "object storage",
+       "schema on read"
+      ],
+      "title": "Lake Of Raw Files"
+     },
+     "heading": "Lake Means Raw Files"
+    },
+    {
+     "body": "A lakehouse keeps data as files in lake storage and adds a table format such as Delta Lake above them. The format records which files belong to the current version of the orders table, enforces its schema and makes writes transactional, so readers see a complete old version or a complete new version. Order 102 can remain NULL and pending without becoming a stray file that each query interprets differently.\n\nThis lets SQL tools, Spark jobs and machine learning read the same governed table instead of separate copies. Features such as update, delete, merge and time travel become possible on files, which helps with corrections and late-arriving records. The lakehouse is not magic, though, because modelling, access control, data quality checks and file maintenance still need deliberate design.",
+     "diagram": {
+      "caption": "A transaction log turns loose files into one trusted table.",
+      "kind": "layers",
+      "nodes": [
+       "Parquet data files",
+       "Delta transaction log",
+       "orders table",
+       "SQL and Spark"
+      ],
+      "title": "Files Plus Table Rules"
+     },
+     "heading": "Lakehouse Adds Table Rules"
+    },
+    {
+     "body": "A warehouse often wins when questions are known, data is structured and business users need dependable SQL with strong performance. A lake often wins as a landing zone for varied raw data, long retention and exploratory processing where flexibility matters more than immediate consistency. Many organisations use both patterns, with raw files feeding curated tables rather than treating the choice as a single permanent identity.\n\nA lakehouse is attractive when the same orders and clicks must support reporting, streaming updates and machine learning without repeated copying. The decision should weigh query patterns, freshness, governance, skills, engine support and total cost, including people maintaining pipelines. If only a small finance dashboard exists, a warehouse may be simpler, while a lakehouse earns its complexity when shared governed data has many consumers.",
+     "diagram": {
+      "caption": "Start from users and questions, then choose the storage shape.",
+      "kind": "flow",
+      "nodes": [
+       "users and queries",
+       "freshness needs",
+       "governance needs",
+       "choose platform"
+      ],
+      "title": "Match The Workload"
+     },
+     "heading": "Choosing By Workload, Not Fashion"
+    },
+    {
+     "body": "At scale, each design fails in a recognisable way. Warehouses can become bottlenecks when every new click field needs modelling and expensive compute scans curated copies for exploratory work. Lakes accumulate tiny files, duplicates and conflicting schemas, so a simple completed total may scan too much data or count order 101 twice.\n\nLakehouses reduce some of that risk with transactions and schema enforcement, but they still need compaction, sensible partitioning or clustering, retention rules and monitoring. Concurrent writers, late updates to order 102 and careless deletes must be handled by design rather than hope. The senior skill is naming these operational costs early and choosing controls that match the risk.",
+     "diagram": {
+      "caption": "Watch duplicates, tiny files and unclear ownership as data grows.",
+      "kind": "quality",
+      "nodes": [
+       "duplicate order 101",
+       "tiny files",
+       "schema drift",
+       "slow scans",
+       "unclear ownership"
+      ],
+      "title": "Where Designs Break"
+     },
+     "heading": "Failure Modes At Scale"
+    }
+   ],
    "diagram": {
-    "caption": "See clean tables, raw files, then both in one place.",
+    "caption": "Compare strict tables, raw files, and governed files as one table.",
     "kind": "layers",
     "nodes": [
-     "Warehouse: orders table",
-     "Lake: raw files",
-     "Lakehouse: both together"
+     "Warehouse orders table",
+     "Lake raw files",
+     "Lakehouse governed files",
+     "102 NULL pending"
     ],
-    "title": "Warehouse, Lake, Lakehouse"
+    "title": "Tables, Files, Both"
    },
-   "example": "Orders 101 (1200, completed) and 103 (45, completed) fit neatly into a warehouse table for a revenue report. In a lake, the same orders could arrive as raw JSON files beside click logs, including order 102 (amount missing, pending), with no clean table yet. In a lakehouse, those files stay in storage, but a table layer presents them as one governed orders table that SQL can query.",
-   "exercise": "Draw three boxes for warehouse, lake and lakehouse, and place orders 101, 102 and 103 plus a click log in each one. Then write one sentence for each box saying what is easy and what is hard there.",
-   "explanation": "A data warehouse stores data as clean, structured tables that are ready for SQL reports, but it is less suited to raw or messy files. A data lake stores raw files cheaply in their original form, including tables, JSON, images and clicks, but finding trustworthy data can become hard. A lakehouse keeps those files in open storage and adds a table layer on top, with schema, transactions and governance. That means one copy of the data can serve both reporting and machine learning without copying it between systems. The trade-off is that the table layer adds management and tooling, while a plain lake is simpler to dump data into.",
-   "idea": "A warehouse stores clean tables, a lake stores raw files, and a lakehouse gives you tables on top of files.",
-   "interviewA": "I would choose a lakehouse when the same data must serve SQL reporting and data science, and copying it between systems adds cost and delay. It keeps data in open file storage while adding schema enforcement, transactions and governance through the table layer. A warehouse can still suit tightly governed reporting alone, and a plain lake can suit cheap raw landing. The choice depends on query needs, governance and how much platform management the team can support.",
-   "interviewQ": "When would you choose a lakehouse over a separate warehouse and lake?",
+   "example": "In a warehouse, orders 101, 102 and 103 arrive cleaned into one orders table, with 102 keeping a NULL amount because it is pending. In a lake, the same orders may sit as CSV files beside raw click JSON, ready to be read later in different ways. In a lakehouse, those files stay underneath, but a table layer presents one trusted orders table for SQL, so completed orders 101 and 103 total 1245.",
+   "exercise": "Spend ten minutes drawing where orders, customers and clicks would live in a warehouse, a lake and a lakehouse. Under each drawing, write one query it makes easy and one problem it could create.",
+   "explanation": "A data warehouse stores cleaned data in strict tables built for reliable SQL reporting. A data lake stores raw files in their original forms, so it can hold orders, clicks and documents cheaply before anyone knows every question. A lakehouse keeps those files in open storage and adds a table layer with transactions, schema checks and governance, so the same data can serve SQL and machine learning. The trade-off is control against flexibility, with the lakehouse trying to give both without copying data between systems. Choosing well means matching the storage shape to the workload, the users and the cost of being wrong.",
+   "idea": "Warehouse is tables, lake is files, lakehouse is files with table rules.",
+   "interviewA": "I would start with the consumers and questions, not the product name. A warehouse suits known structured reporting, a lake suits cheap raw retention and exploration, and a lakehouse suits shared governed tables over files for SQL, streaming and machine learning. I would then check freshness, update patterns, governance, engine support and total operating cost. The best choice is the simplest design that keeps data trustworthy for the workloads that actually exist.",
+   "interviewQ": "How would you choose between a warehouse, a lake and a lakehouse for a new analytics platform?",
+   "interviewQuestions": [
+    {
+     "answer": "I would start with the consumers and questions, not the product name. A warehouse suits known structured reporting, a lake suits cheap raw retention and exploration, and a lakehouse suits shared governed tables over files for SQL, streaming and machine learning. I would then check freshness, update patterns, governance, engine support and total operating cost. The best choice is the simplest design that keeps data trustworthy for the workloads that actually exist.",
+     "followUp": "What evidence would make you change that choice after six months?",
+     "question": "How would you choose between a warehouse, a lake and a lakehouse for a new analytics platform?"
+    },
+    {
+     "answer": "Schema on write checks and shapes data before it enters a table, which is typical of a warehouse and also enforced by a lakehouse table. Schema on read stores files first and interprets their structure during querying, which is typical of a lake. Schema on write gives earlier errors and more predictable queries, while schema on read gives faster landing and more flexibility. The risk with schema on read is that every reader may handle a renamed amount field or a NULL differently.",
+     "followUp": "Where would you place schema checks in a lakehouse pipeline?",
+     "question": "What is the difference between schema on write and schema on read?"
+    },
+    {
+     "answer": "I would compare the new file list and ingestion timestamps with the previous trusted run to find duplicate or replayed files. I would then group by order_id and status to check whether order 101 was counted twice or pending order 102 was wrongly included. Schema changes, late files and changed status values would be checked against source counts and revenue reconciliation. The fix would include idempotent ingestion or a merge on order_id, plus data quality checks that quarantine duplicates before reporting.",
+     "followUp": "How would you prove the corrected revenue figure is trustworthy?",
+     "question": "Your lake-based completed revenue jumps overnight, but order volume looks normal. How do you debug it?"
+    },
+    {
+     "answer": "Many small files can slow scans and overload file listing, so compaction and sensible file sizing matter. Partitioning or clustering should match common filters without creating tiny partitions for every customer or day. Concurrent writes need a table format with transactions, while retention and vacuuming must balance storage cost against time travel needs. Monitoring should cover freshness, schema change, duplicate keys, failed writes and query cost.",
+     "followUp": "How would you decide whether to partition the orders table?",
+     "question": "What operational problems appear in a lakehouse at scale, and how do you control them?"
+    },
+    {
+     "answer": "Use conditional aggregation so both measures come from one scan. SELECT SUM(CASE WHEN status = 'completed' THEN amount ELSE 0 END) AS completed_revenue, SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending_orders FROM orders; For orders 101, 102 and 103, completed revenue is 1245 and pending orders is 1. I would check duplicate order_id values before using the result in finance reporting.",
+     "followUp": "How would the query change if pending orders later became completed?",
+     "question": "Write SQL to return completed revenue and the number of pending orders from an orders table."
+    },
+    {
+     "answer": "I would not choose a lakehouse only because it is fashionable. If the need is a small set of known structured reports, a warehouse may be simpler to operate and easier for business users. If data is only being archived raw with rare access, a plain lake may be enough. I would also avoid a lakehouse when the chosen engines or governance tools do not support the table format well.",
+     "followUp": "What would trigger a move from a warehouse to a lakehouse?",
+     "question": "When would you not choose a lakehouse?"
+    }
+   ],
    "notice": [
-    "Notice the warehouse shows a tidy orders table.",
-    "Notice the lake shows raw files, not tables.",
-    "Notice the lakehouse keeps both together."
+    "Notice the warehouse starts with a table.",
+    "Notice the lake starts with raw files.",
+    "Notice the lakehouse keeps files underneath.",
+    "Notice order 102 still has NULL."
    ],
-   "picture": "Think of a warehouse as labelled shelves, a lake as a storage yard, and a lakehouse as labelled shelves built in the yard. You keep cheap storage, but you can still find things quickly.",
+   "picture": "Picture a warehouse as labelled shelves, a lake as a storage yard of boxes, and a lakehouse as the same yard with a catalogue and locked gates. The boxes stay flexible, but everyone can find and trust what is inside.",
+   "practiceQuestions": [
+    {
+     "hint": "Think about rules and trust, not about moving the files.",
+     "modelAnswer": "A lakehouse adds a table layer above the files, usually through a table format such as Delta Lake. That layer records the current table version, enforces schema, supports transactions and helps govern access, so the files can be queried as one trusted table.",
+     "question": "In your own words, what does a lakehouse add to files stored in a lake?"
+    },
+    {
+     "hint": "Ask how SQL treats a NULL amount in each function.",
+     "modelAnswer": "SUM(amount) is 1245 because SQL ignores the NULL amount. COUNT(amount) is 2 because it counts only non-NULL amounts, while COUNT(*) is 3 because it counts all rows.",
+     "question": "For orders 101 (1200, completed), 102 (NULL, pending) and 103 (45, completed), predict SUM(amount), COUNT(amount) and COUNT(*) with no filter."
+    },
+    {
+     "hint": "Missing values need a special comparison in SQL.",
+     "modelAnswer": "SELECT order_id FROM orders WHERE status = 'pending' AND amount IS NULL; This returns order 102.",
+     "question": "Write SQL to list the order_id of pending orders whose amount is missing."
+    },
+    {
+     "hint": "Ask what records the current version of the table.",
+     "modelAnswer": "The claim is wrong because cloud files alone provide no table format, transaction log, schema enforcement or governed table. It is a lake until a format such as Delta Lake and proper governance are added.",
+     "question": "Spot the bug in this claim: 'We copied order CSV files into cloud storage, so we now have a lakehouse with ACID transactions.'"
+    },
+    {
+     "hint": "Look for one design that can serve reporting and exploration without repeated copies.",
+     "modelAnswer": "A lakehouse is a strong fit because raw clicks and orders can land as files, then governed tables can serve finance SQL and machine learning from the same data. The team still needs modelling, access control, quality checks and file maintenance, and a warehouse could be simpler if the machine learning need disappeared.",
+     "question": "A retailer needs a finance dashboard, raw click history and machine learning on customer behaviour. Which design would you propose, and why?"
+    },
+    {
+     "hint": "Count order 101 twice before thinking about the control.",
+     "modelAnswer": "A naive query could return 2445, from 1200 counted twice plus 45. A lakehouse pipeline can merge on order_id within a transaction and run duplicate checks, so replaying the file does not create a second trusted order 101.",
+     "question": "The same lake file containing order 101 (1200, completed) arrives twice beside order 103 (45, completed). What completed total might a naive query return, and how would a lakehouse help prevent it?"
+    }
+   ],
    "teachBack": [
-    "What does a warehouse store, and what is it best for?",
-    "What does a lake store, and what can go wrong there?",
-    "How does a lakehouse combine tables and files?"
+    "Can you explain tables, files and both together without naming a product?",
+    "Why can a lake become a swamp, and what prevents that?",
+    "When would a warehouse still beat a lakehouse?"
    ],
-   "videoVisual": "On a black background, three dark-glass panels appear side by side: a tidy orders table, a pile of raw files, and the same files with a glowing table outline above them. The table rows glow in the warehouse panel, the files drift loosely in the lake panel, then both align and glow together in the lakehouse panel as the voice points out tables, files, and both together."
+   "videoVisual": "On a black dark-glass canvas, three translucent panels glow in turn: a neat orders grid, loose file cards for orders and clicks, then the same cards sliding under a bright table frame. Order 102 pulses amber with its NULL amount, orders 101 and 103 light green, and the completed total 1245 glows as the voice explains files plus table rules. No labels sit at the top, and there is no dock or falling stars."
   },
   "sql-1": {
    "code": "-- Two columns, in this order\nSELECT order_id, amount\nFROM orders;\n\n-- Rename for the reader\nSELECT\n    order_id AS id,\n    amount AS order_amount,\n    status\nFROM orders;",
@@ -2770,124 +3095,960 @@ window.LEARNING_DATA = {
    "videoVisual": "On a black dark-glass background, three soft glowing cards slide in for orders 101, 102 and 103, each showing a name, an arrow and a value. The arrow for order 101 glows as the voice names the variable, then the quotes around 'completed' brighten to show text. Order 102 shows an empty outlined space pulsing gently for None, while 1200 and 45 glow as numbers and join into a total."
   },
   "sql-2": {
-   "code": "SELECT order_id, amount\nFROM orders\nWHERE status = 'completed';\n\n-- order_id | amount\n-- 101      | 1200\n-- 103      | 45\n-- (102 is pending, so it never comes back)",
-   "codeTitle": "where_filter.sql",
+   "code": "SELECT\n  order_id,\n  amount,\n  status\nFROM orders\nWHERE status = 'completed'\n  AND amount > 100;\n-- Only order 101 remains.\n-- 103 fails amount, 102 fails status.",
+   "codeTitle": "where_filtering.sql",
+   "commonMistakes": [
+    {
+     "fix": "Use amount IS NULL instead. Equality with NULL gives UNKNOWN, so WHERE would keep no rows.",
+     "mistake": "People write amount = NULL to find missing amounts."
+    },
+    {
+     "fix": "The missing amount makes the comparison UNKNOWN, so order 102 is filtered out. Add OR amount IS NULL only if the business wants missing amounts included.",
+     "mistake": "People assume amount <> 1200 must include order 102 because its amount is not 1200."
+    },
+    {
+     "fix": "AND binds more tightly than OR. Add parentheses so the grouping matches the intended business rule.",
+     "mistake": "People mix AND and OR without parentheses and rely on reading order."
+    },
+    {
+     "fix": "WHERE filters rows before grouping, so aggregates belong in HAVING. Keep single-row tests in WHERE and group tests in HAVING.",
+     "mistake": "People put SUM(amount) > 1000 in WHERE to filter grouped totals."
+    }
+   ],
+   "deepDive": [
+    {
+     "body": "WHERE sits after FROM and tests a condition separately for every row the table provides. A row continues only when that test returns TRUE, while FALSE means it is left out of the result. With WHERE status = 'completed', order 101 passes, order 103 passes, and pending order 102 does not. The stored orders table is unchanged, because filtering shapes a result rather than deleting source data.\n\nThink of the condition as a question that must be answered row by row, not once for the whole table. Columns named in the test must exist at that stage, so aliases created in SELECT are usually unavailable inside WHERE. This row-by-row view explains why simple conditions are easy to reason about and debug. When a result looks wrong, check the condition against one passing row and one failing row.",
+     "diagram": {
+      "caption": "Each order is checked alone; only TRUE rows continue.",
+      "kind": "table",
+      "nodes": [
+       "Order 101 completed",
+       "Order 102 pending",
+       "Order 103 completed",
+       "TRUE rows continue"
+      ],
+      "title": "One test per row"
+     },
+     "heading": "How WHERE decides rows"
+    },
+    {
+     "body": "Comparisons such as amount > 100, amount >= 45, and status <> 'pending' turn each row into TRUE or FALSE. AND requires every part to hold, OR requires at least one part, and NOT reverses a result. WHERE status = 'completed' AND amount > 100 keeps only order 101, because order 103 is completed but its amount is 45. Parentheses make the intended grouping clear whenever AND and OR appear together.\n\nShortcuts express common patterns without changing the idea. BETWEEN includes both endpoints, IN checks membership in a list, and LIKE matches text patterns with % as a wildcard. For example, status IN ('completed', 'pending') matches all three orders here. Choose the form that reads most clearly, and test boundary values such as exactly 45 rather than assuming they are excluded.",
+     "diagram": {
+      "caption": "Both conditions must hold, so only order 101 remains.",
+      "kind": "flow",
+      "nodes": [
+       "Completed: 101, 103",
+       "Amount over 100",
+       "Only 101 remains"
+      ],
+      "title": "AND narrows results"
+     },
+     "heading": "Combining conditions with logic"
+    },
+    {
+     "body": "Order 102 has no amount, shown as NULL, which means the value is missing or unknown rather than zero. A comparison such as amount > 100 cannot be confirmed for order 102, so it returns UNKNOWN instead of TRUE or FALSE. WHERE keeps only TRUE rows, so order 102 is filtered out even though the condition is not known to be false. This three-valued logic surprises many beginners.\n\nUse IS NULL to find missing amounts and IS NOT NULL to exclude them deliberately. Writing amount = NULL never matches, because equality with an unknown value is also unknown. Similarly, amount <> 1200 keeps order 103 but not order 102. If missing amounts should count as zero for a business rule, state that explicitly with COALESCE(amount, 0), rather than hoping WHERE will guess.",
+     "diagram": {
+      "caption": "Order 102 gives UNKNOWN, and WHERE keeps only TRUE.",
+      "kind": "quality",
+      "nodes": [
+       "102 amount NULL",
+       "amount > 100",
+       "Result UNKNOWN",
+       "Row filtered out"
+      ],
+      "title": "NULL is not zero"
+     },
+     "heading": "NULL means unknown value"
+    },
+    {
+     "body": "In logical query order, FROM provides rows, WHERE filters them, GROUP BY forms groups, HAVING filters groups, and SELECT shapes the output columns. That order explains why WHERE can use original columns such as status and amount, but cannot use an aggregate such as SUM(amount). To keep only completed orders before totalling them, filter with WHERE status = 'completed'. To keep only status groups with a large total, use HAVING after grouping.\n\nFiltering early also reduces the rows later stages must process, although the database optimiser may reorder physical work safely. The logical meaning stays fixed even when execution is clever. A useful check is to ask whether the condition describes a single row or a whole group. Single-row conditions belong in WHERE, while conditions on counts, sums, or averages belong in HAVING.",
+     "diagram": {
+      "caption": "WHERE filters rows before GROUP BY and HAVING filter groups.",
+      "kind": "flow",
+      "nodes": [
+       "FROM orders",
+       "WHERE row filter",
+       "GROUP BY status",
+       "HAVING group filter",
+       "SELECT output"
+      ],
+      "title": "Logical query order"
+     },
+     "heading": "WHERE before grouping happens"
+    },
+    {
+     "body": "On a large table, a selective WHERE clause can let the engine read far less data, especially when an index or partition matches the filter. Filtering on a date partition, for example, may allow whole partitions to be skipped before rows are read. This is often called partition pruning in lakehouse and warehouse systems. The benefit depends on how the data is stored, not on the clause alone.\n\nKeep filtered columns bare where possible, because wrapping them in functions can prevent index or pruning use. Prefer amount > 100 over amount + 0 > 100, and avoid needless casts on large tables. Also filter as early as correctness allows, before expensive joins or aggregations. Measure with the query plan, since a filter returning most rows may still require a full scan.",
+     "diagram": {
+      "caption": "A matching filter can let the engine skip whole partitions.",
+      "kind": "partition",
+      "nodes": [
+       "All date partitions",
+       "WHERE date filter",
+       "Matching partitions read",
+       "Others skipped"
+      ],
+      "title": "Skipping unneeded partitions"
+     },
+     "heading": "Filtering well at scale"
+    }
+   ],
    "diagram": {
-    "caption": "The condition tests every row; only completed orders pass.",
+    "caption": "Only rows passing the condition continue; the others are hidden, not deleted.",
     "kind": "table",
     "nodes": [
-     "All orders",
-     "WHERE completed",
-     "101 and 103"
+     "All three orders",
+     "WHERE status check",
+     "101 and 103 pass",
+     "102 filtered out"
     ],
-    "title": "Filter the rows"
+    "title": "Filtering rows visually"
    },
-   "example": "Run SELECT order_id, amount FROM orders WHERE status = 'completed' and the bouncer checks all three orders: 101 passes with 1200, 103 passes with 45, and 102 is turned away because it is still pending. The result is exactly the clean pair every total wants — and notice the missing amount never even reached the answer.",
-   "exercise": "Write a query returning only pending orders. Then write one returning orders with amount greater than 100. For each, say out loud which of 101, 102, 103 pass before you run it.",
-   "explanation": "WHERE filters rows by a condition that is tested against every row in the table: rows where the condition is true are returned, rows where it is false are left out, and the original table is never changed. It pairs with SELECT, which chooses the columns, so together they answer the two basic questions of SQL — which columns, and which rows. One subtlety matters immediately: a comparison against NULL is never true, not even NULL = NULL, because NULL means unknown rather than a value, so missing data needs IS NULL to be found. Filtering early is also a performance habit, since every row WHERE removes is a row the rest of the query never has to carry.",
-   "idea": "WHERE keeps only the rows that pass your condition — the rest never come back.",
-   "interviewA": "WHERE filters individual rows before any grouping happens; HAVING filters groups after GROUP BY and aggregation. So WHERE status = 'completed' removes pending orders row by row, while HAVING COUNT(*) > 10 keeps only groups with more than ten rows. Using WHERE where possible is also faster, because fewer rows reach the aggregation.",
-   "interviewQ": "What is the difference between WHERE and HAVING?",
+   "example": "With WHERE status = 'completed', order 101 passes and order 103 passes because both are completed. Order 102 is pending, so its test is FALSE and it is left out of the result. The table still contains all three orders afterwards.",
+   "exercise": "Spend five minutes writing queries for completed orders, orders with amount at least 45, and orders with a missing amount. Predict the order IDs for each query before running it, and explain why order 102 appears or disappears each time.",
+   "explanation": "WHERE is the clause that filters rows by testing a condition on each row from the table. A row appears in the result only when its test is TRUE, while rows giving FALSE or UNKNOWN are left out. Conditions can compare values, combine tests with AND and OR, and check for missing values with IS NULL. Filtering does not change or delete the stored data; it only decides which rows this query returns. Used well, WHERE makes results correct and can reduce the data later stages must process.",
+   "idea": "WHERE keeps only rows for which a condition is TRUE.",
+   "interviewA": "Comparisons involving NULL return UNKNOWN rather than TRUE or FALSE, because the missing amount could or could not equal 1200. WHERE keeps only rows whose condition is TRUE, so order 102 is excluded while order 103, with amount 45, passes. If the business wants missing amounts included, write amount <> 1200 OR amount IS NULL to make that choice explicit. I would confirm the intended meaning, because including unknown values is a business decision, not just syntax.",
+   "interviewQ": "A query with WHERE amount <> 1200 returns order 103 but not order 102, whose amount is NULL. Why, and how would you include missing amounts if the business required it?",
+   "interviewQuestions": [
+    {
+     "answer": "Comparisons involving NULL return UNKNOWN rather than TRUE or FALSE, because the missing amount could or could not equal 1200. WHERE keeps only rows whose condition is TRUE, so order 102 is excluded while order 103, with amount 45, passes. If the business wants missing amounts included, write amount <> 1200 OR amount IS NULL to make that choice explicit. I would confirm the intended meaning, because including unknown values is a business decision, not just syntax.",
+     "followUp": "How would your answer change if missing amounts should be treated as zero?",
+     "question": "A query with WHERE amount <> 1200 returns order 103 but not order 102, whose amount is NULL. Why, and how would you include missing amounts if the business required it?"
+    },
+    {
+     "answer": "WHERE filters individual rows before grouping, so it can test columns such as status and amount. HAVING filters groups after GROUP BY, so it can test aggregates such as COUNT(*) or SUM(amount). For completed orders grouped by status with a total above 1000, I would put status = 'completed' in WHERE and SUM(amount) > 1000 in HAVING. Filtering rows early also usually reduces the work for grouping.",
+     "followUp": "Can HAVING be used without GROUP BY, and what does it filter then?",
+     "question": "What is the difference between WHERE and HAVING, and when would you use each?"
+    },
+    {
+     "answer": "AND binds more tightly than OR, so the condition is read as status = 'completed' OR (status = 'pending' AND amount > 100). Orders 101 and 103 therefore pass through the completed branch, including order 103 with amount 45. Order 102 gives FALSE OR UNKNOWN, which is UNKNOWN, so it is filtered out. Parentheses should show the intended grouping rather than relying on precedence.",
+     "followUp": "How would you rewrite it if only completed orders over 100 were wanted?",
+     "question": "A colleague writes WHERE status = 'completed' OR status = 'pending' AND amount > 100 and expects only large orders. What actually happens with orders 101, 102 and 103?"
+    },
+    {
+     "answer": "A selective filter on the partition column can allow partition pruning, so whole partitions are skipped instead of read. An index on a filtered column may also help the engine find matching rows without scanning everything. Wrapping the column in a function or cast can prevent that help, depending on the engine. I would check the query plan and the proportion of rows returned, because a filter matching most rows may still need a full scan.",
+     "followUp": "Which filter would you examine in the plan to confirm pruning happened?",
+     "question": "How can a WHERE clause affect performance on a very large partitioned table?"
+    },
+    {
+     "answer": "Use parentheses so the missing-amount branch is clear: SELECT order_id, amount FROM orders WHERE (status = 'completed' AND amount >= 45) OR amount IS NULL; Orders 101 and 103 pass the completed branch, and order 102 passes through IS NULL. The boundary is inclusive because the question says at least 45.",
+     "followUp": "How would the result change if amount > 45 replaced amount >= 45?",
+     "question": "Write a query returning order_id and amount for completed orders with amount at least 45, plus any order whose amount is missing."
+    },
+    {
+     "answer": "NOT IN is equivalent to a chain of <> comparisons joined by AND. For order 101, amount <> 45 is TRUE but amount <> NULL is UNKNOWN, so the combined result is UNKNOWN. WHERE keeps only TRUE, so order 101 is excluded, and the other orders do not pass either. I would remove NULL from the list or handle missing values explicitly with IS NULL logic.",
+     "followUp": "How would you rewrite this safely when the list comes from a subquery?",
+     "question": "Why can WHERE amount NOT IN (45, NULL) return no rows, even for order 101 with amount 1200?"
+    }
+   ],
    "notice": [
-    "Notice order 102 turned away — pending fails the condition.",
-    "SELECT picked the columns; WHERE picked the rows.",
-    "NULL never equals anything — use IS NULL to find it."
+    "Notice order 102 disappears, but is not deleted.",
+    "Notice 101 and 103 both say completed.",
+    "Notice WHERE tests each row separately."
    ],
-   "picture": "A bouncer at a door with one instruction: only completed orders get in. Every row is checked against the rule; the ones that pass walk through, the rest turn away. WHERE is that bouncer.",
+   "picture": "Picture a calm gatekeeper checking one ticket per person in a queue. Only people whose ticket passes walk through, and everyone else simply stays outside.",
+   "practiceQuestions": [
+    {
+     "hint": "Consider what test each amount gives, including the missing one.",
+     "modelAnswer": "Order 101 has amount 1200, so 1200 > 100 is TRUE and it is kept. Order 103 has amount 45, so the test is FALSE. Order 102 has a missing amount, so the test is UNKNOWN, and WHERE keeps only TRUE rows.",
+     "question": "In your own words, why does WHERE amount > 100 return order 101 but not orders 102 or 103?"
+    },
+    {
+     "hint": "Evaluate both sides of OR for each row before deciding.",
+     "modelAnswer": "Orders 101 and 103 are returned because both are completed, making the left side TRUE. Order 102 is pending, so the left side is FALSE, and its missing amount makes the right side UNKNOWN. FALSE OR UNKNOWN is UNKNOWN, so order 102 is filtered out.",
+     "question": "Predict which orders are returned by WHERE status = 'completed' OR amount > 100, using orders 101, 102 and 103."
+    },
+    {
+     "hint": "Combine a status test and an amount test, and choose the inclusive comparison.",
+     "modelAnswer": "SELECT order_id FROM orders WHERE status = 'completed' AND amount >= 45; This returns orders 101 and 103, because order 103 has amount exactly 45 and >= includes the boundary.",
+     "question": "Write a query returning order_id for completed orders with amount at least 45."
+    },
+    {
+     "hint": "Missing values need a special test rather than ordinary equality.",
+     "modelAnswer": "The bug is amount = NULL, because comparison with NULL gives UNKNOWN and no rows are kept. Use WHERE amount IS NULL, which returns order 102.",
+     "question": "Spot the bug: SELECT * FROM orders WHERE amount = NULL; What should it be to find order 102?"
+    },
+    {
+     "hint": "There are two acceptable reasons for a row to appear, joined by one logical word.",
+     "modelAnswer": "WHERE status = 'pending' OR amount IS NULL. Only order 102 appears, and it satisfies both reasons. Orders 101 and 103 are completed and have amounts, so neither side is TRUE for them.",
+     "question": "A support dashboard must show pending orders and also any order with a missing amount, without showing completed orders that have amounts. Write the WHERE clause and state which of orders 101, 102 and 103 appear."
+    },
+    {
+     "hint": "Think about whether the endpoints count and what a missing amount gives.",
+     "modelAnswer": "Orders 101 and 103 are returned because BETWEEN includes both endpoints, 1200 and 45. Order 102 has a missing amount, so the test is UNKNOWN and it is filtered out.",
+     "question": "Predict which orders are returned by WHERE amount BETWEEN 45 AND 1200, using orders 101, 102 and 103."
+    }
+   ],
    "teachBack": [
-    "What does WHERE test, and what happens to rows that fail?",
-    "Why does order 102 not appear in the completed result?",
-    "How do you find rows where amount is missing?"
+    "Why does WHERE keep a row only when its condition is TRUE?",
+    "Why is order 102 excluded by amount > 100 and by amount <> 1200?",
+    "When should a condition go in WHERE rather than HAVING?"
    ],
-   "videoVisual": "Black background. Orders 101, 102, 103 drift towards a glowing gate labelled by the condition. The gate opens for 101 and 103, which settle into a clean table; 102 pauses at the gate, dims, and slides aside while the voice explains it was pending."
+   "videoVisual": "On a black background, three dark-glass order rows drift towards a softly glowing gate. Orders 101 and 103 brighten and slide through as their completed status glows, while pending order 102 dims and stops outside without disappearing. The gate then changes to amount > 100, order 103 stops, and order 102 shows a hollow NULL pill as the voice explains UNKNOWN. Only order 101 continues through, glowing calmly, while the filtered rows remain visible behind the gate."
   },
   "concepts-1": {
-   "code": "orders = [\n    {\"order_id\": 101, \"amount\": 1200, \"status\": \"completed\"},\n    {\"order_id\": 102, \"amount\": None, \"status\": \"pending\"},\n    {\"order_id\": 103, \"amount\": 45,   \"status\": \"completed\"},\n]\n\nfor order in orders:\n    print(order)",
+   "code": "orders = [\n    {\"order_id\": 101, \"amount\": 1200, \"status\": \"completed\"},\n    {\"order_id\": 102, \"amount\": None, \"status\": \"pending\"},\n    {\"order_id\": 103, \"amount\": 45, \"status\": \"completed\"},\n]\n\nfor order in orders:\n    print(order)\n\ncompleted = [o for o in orders if o[\"status\"] == \"completed\"]\nprint(\"Completed orders:\", len(completed))",
    "codeTitle": "what_is_data.py",
-   "example": "Someone buys a phone for 1200 and pays: that single moment becomes order 101, amount 1200, status completed — one row. Order 103 is the same shape with amount 45, but order 102 is still pending and its amount is missing, so a sales total that blindly adds the column would silently be wrong. That one empty cell is why pipelines need cleaning and checks.",
-   "exercise": "Write down 5 events from your own day (woke up, made coffee, sent a message…). For each, note what happened, when, and one number about it. You just designed a tiny table — that is data engineering in miniature.",
-   "explanation": "Data is a recorded fact about something that happened: when an event occurs, we write down its details as values, and that record is data. One recorded event becomes one row, each kind of fact becomes one column, and many rows sharing the same columns form a table — which is why data can be searched, summed and compared. Real data is rarely perfect, though: values go missing, formats drift, and duplicates creep in, and turning that mess into tables other people can trust is exactly the data engineer's job. Data also comes in shapes, from neat structured tables, to flexible semi-structured JSON, to unstructured photos and free text.",
-   "idea": "Data is a recorded fact about something that happened.",
-   "interviewA": "Data is recorded facts about events. On its own it is messy — missing values, duplicates, mixed formats. Data engineering turns raw records into trusted, organised tables that analysts and products can rely on.",
-   "interviewQ": "What is data, and why does it need engineering?",
+   "commonMistakes": [
+    {
+     "fix": "Data also includes text, dates, identifiers, clicks, images, and other recorded facts. A table is only one common way to organise it.",
+     "mistake": "Saying data is just numbers in a spreadsheet."
+    },
+    {
+     "fix": "NULL means the value is missing or unknown, while zero is a known amount. State clearly how missing values should be handled in each calculation.",
+     "mistake": "Treating the NULL amount for order 102 as zero."
+    },
+    {
+     "fix": "Data becomes useful when it is clear, trusted, and connected to a question. Millions of clicks may still not explain why customers did not buy.",
+     "mistake": "Assuming that collecting more data automatically creates insight."
+    },
+    {
+     "fix": "Keep the column meanings, a stable identifier, and timing details with each record. Without context, later users cannot tell what a value means or whether to trust it.",
+     "mistake": "Storing values without context such as identifiers, timestamps, or source."
+    }
+   ],
+   "deepDive": [
+    {
+     "body": "An event is something that happens at a moment in time, such as a customer placing an order or clicking a button. When a system records that event, it keeps selected facts about it, not the whole real-world moment. Order 101 becomes one row holding its identifier, amount 1200, and status completed.\n\nThat simple move is the start of data engineering. A shop, app, or website produces many events, and each event can become another row in a table. Customers are slightly different because they describe a person over time, but their details can still be stored as rows. Once events are rows, software can search, count, join, and summarise them at scale.",
+     "diagram": {
+      "caption": "Follow one order as it is recorded and stored for later questions.",
+      "kind": "flow",
+      "nodes": [
+       "Customer places order",
+       "System records facts",
+       "Row 101 stored",
+       "Question answered"
+      ],
+      "title": "From event to row"
+     },
+     "heading": "Events become rows"
+    },
+    {
+     "body": "A value alone is rarely enough. The number 1200 could be an amount, a year, a postcode, or a count of clicks. In a table, the column name and type give it meaning, so amount 1200 beside order_id 101 and status completed is clear. This agreed structure is often called a schema.\n\nColumns also keep similar facts together across rows. Every order row has an order_id, an amount, and a status, even when order 102 has no amount yet. That consistency lets us compare order 101 at 1200 with order 103 at 45. Without shared columns, each record would be a loose note that software would struggle to use reliably.",
+     "diagram": {
+      "caption": "The same values become clear when each column names what they mean.",
+      "kind": "table",
+      "nodes": [
+       "order_id: 101",
+       "amount: 1200",
+       "status: completed"
+      ],
+      "title": "Meaning from columns"
+     },
+     "heading": "Columns give values meaning"
+    },
+    {
+     "body": "Data is the raw recorded fact, while information is data placed in context to answer a question. The rows for orders 101, 102, and 103 are data. Saying that two orders are completed and their known total is 1245 is information, because it interprets those rows for a purpose.\n\nThis difference matters because collecting data is not the goal by itself. A business may store millions of clicks, yet still not know why customers leave without buying. Data engineers shape raw records into trusted tables so analysts and products can turn them into decisions. The value appears when the right question meets complete, clear, and timely data.",
+     "diagram": {
+      "caption": "Raw order rows become information when they answer a clear question.",
+      "kind": "flow",
+      "nodes": [
+       "Orders 101 to 103",
+       "Filter completed orders",
+       "Total known: 1245",
+       "Decision supported"
+      ],
+      "title": "Rows to answers"
+     },
+     "heading": "Data versus useful information"
+    },
+    {
+     "body": "Each column should hold one kind of value. An order_id is an identifier, an amount is a number, a status is text, and a click time is a timestamp. Types help software sort, add, compare, and reject values that do not belong. Adding amounts makes sense, while adding statuses does not.\n\nMissing data needs care too. Order 102 has a NULL amount because the amount is unknown or not yet recorded, and that is not the same as zero. Treating it as zero would quietly change averages and totals. Good systems make missing values visible, explain why they occur, and decide how each report should handle them.",
+     "diagram": {
+      "caption": "Order 102 is pending with an unknown amount, not a free order.",
+      "kind": "quality",
+      "nodes": [
+       "Order 102 pending",
+       "Amount is NULL",
+       "Not zero amount",
+       "Handle with care"
+      ],
+      "title": "NULL is not zero"
+     },
+     "heading": "Types and missing values"
+    },
+    {
+     "body": "Small examples are tidy, but production data is rarely still. New orders arrive every second, customers change address, clicks stream from phones, and old records are corrected. A table that held orders 101 to 103 today may hold billions of rows next year. Scale brings cost, delay, and more chances for duplicates or late records.\n\nData engineers therefore care about where data comes from, how often it arrives, and whether it can be trusted. They keep identifiers so rows can be traced, timestamps so order can be understood, and checks so bad records are caught early. The aim is not simply to store more data. It is to keep data usable as it grows.",
+     "diagram": {
+      "caption": "Orders, customers, and clicks keep arriving and changing over time.",
+      "kind": "stream",
+      "nodes": [
+       "Orders arrive",
+       "Customers update details",
+       "Clicks stream in",
+       "Checks protect trust"
+      ],
+      "title": "Data keeps arriving"
+     },
+     "heading": "Data grows and changes"
+    }
+   ],
+   "diagram": {
+    "caption": "See three orders turned into three rows with shared columns.",
+    "kind": "table",
+    "nodes": [
+     "Order 101: 1200",
+     "Order 102: NULL",
+     "Order 103: 45",
+     "One orders table"
+    ],
+    "title": "Events become rows"
+   },
+   "example": "A customer places order 101 for 1200 and it is completed, so one row records those facts. Order 102 is pending with its amount missing, while order 103 is completed for 45, giving three rows that can be counted, filtered, and summed.",
+   "exercise": "Write down five facts from your day, such as a purchase, a message, or a journey, and turn each into one row with three columns. Then write one question your small table can answer and one question it cannot answer yet.",
+   "explanation": "Data is a recorded fact about a thing or an event, such as an order, a customer, or a click. It is usually stored as values in rows and columns, where each row is one record and each column has a clear meaning. On its own, a value like 1200 says little, but beside order 101 and completed it becomes useful. Good data lets people answer questions, spot problems, and make decisions with evidence. Poor or missing data can mislead every report and system built on top of it.",
+   "idea": "Data is recorded facts about things and events, organised so we can ask questions.",
+   "interviewA": "Data is recorded facts about entities and events, usually stored as rows with named columns. For example, order 101 is one row with amount 1200 and status completed, while order 102 shows that a value can be missing. Quality matters because every pipeline, report, and decision inherits errors in the source data. A senior engineer asks where the data came from, what each field means, and how missing or duplicate records should be handled.",
+   "interviewQ": "How would you explain what data is, and why does its quality matter before any pipeline is built?",
+   "interviewQuestions": [
+    {
+     "answer": "Data is recorded facts about entities and events, usually stored as rows with named columns. For example, order 101 is one row with amount 1200 and status completed, while order 102 shows that a value can be missing. Quality matters because every pipeline, report, and decision inherits errors in the source data. A senior engineer asks where the data came from, what each field means, and how missing or duplicate records should be handled.",
+     "followUp": "What checks would you place on the orders table before publishing it?",
+     "question": "How would you explain what data is, and why does its quality matter before any pipeline is built?"
+    },
+    {
+     "answer": "Data is the raw recorded fact, such as the three rows for orders 101, 102, and 103. Information is data interpreted in context to answer a question, such as saying two orders are completed with a known total of 1245. The same data can support different information for different users. That is why clear definitions matter as much as storage.",
+     "followUp": "Can the same order rows produce two correct but different totals?",
+     "question": "What is the difference between data and information?"
+    },
+    {
+     "answer": "Order rows are structured data because they fit fixed columns such as order_id, amount, and status. Click events in JSON are often semi-structured because fields can vary between events. Support emails are largely unstructured text, although they still have structured parts such as sender and time. The distinction matters because each form needs different storage, validation, and processing before it can be queried reliably.",
+     "followUp": "How would you make click events safe to join to orders?",
+     "question": "How would you classify order rows, click events in JSON, and customer support emails, and why does the distinction matter?"
+    },
+    {
+     "answer": "I would check whether the report filters by status, how it treats NULL amounts, and whether completed orders are missing or duplicated. Order 102 is pending, so excluding it from completed revenue may be correct, but its missing amount still needs an agreed rule. I would compare row counts and totals at the source and after each transformation. I would also confirm the business definition of revenue before changing the calculation.",
+     "followUp": "How would you prove whether the problem began in the source data?",
+     "question": "A revenue report looks too low, and order 102 has a NULL amount. How would you investigate?"
+    },
+    {
+     "answer": "Storage, processing time, and cost become central concerns, and small errors can affect very large numbers of records. Late, duplicate, and out-of-order events become normal rather than rare. Stable identifiers, timestamps, partitioning, and quality checks help keep the data traceable and usable. The design must also balance freshness against cost and reliability.",
+     "followUp": "Which data would you keep in full detail, and which would you summarise?",
+     "question": "What changes when orders and clicks grow from three rows to billions of events?"
+    },
+    {
+     "answer": "Filter to completed rows, then aggregate the count and amount. SELECT COUNT(*) AS completed_orders, SUM(amount) AS completed_total FROM orders WHERE status = 'completed'; With orders 101 and 103 completed, the result is 2 completed orders and a total of 1245. Order 102 is excluded because it is pending, so its NULL amount does not affect this result.",
+     "followUp": "How would the query change if pending orders also had to be reported?",
+     "question": "Write a SQL query to count completed orders and sum their amounts from an orders table."
+    }
+   ],
    "notice": [
-    "Everyday events — a tap, an order, a payment — turn into rows.",
-    "Order 101 is complete; order 102 is pending with a missing amount.",
-    "The same three orders will follow us through many episodes."
+    "Notice order 102 has NULL, not zero.",
+    "Notice each row is one order.",
+    "Notice columns give each value meaning."
    ],
-   "picture": "Someone orders a phone. In that one moment, several facts are born: who ordered, what they ordered, how much it cost, when it happened, and whether it was paid. Write those facts down, and you have data. Data is simply life, recorded.",
+   "picture": "Think of a shop notebook where every sale gets one line. Later, anyone can read those lines and count what happened.",
+   "practiceQuestions": [
+    {
+     "hint": "Think about what was recorded, and what each value means.",
+     "modelAnswer": "Data is a recorded fact about a thing or event. Order 101 is one record showing an amount of 1200 and a status of completed, so the row preserves facts about that order for later questions.",
+     "question": "In your own words, explain what data is using order 101 as your example."
+    },
+    {
+     "hint": "The missing amount is removed before counting and adding.",
+     "modelAnswer": "The output is 2 1245. Only 1200 and 45 are known amounts, and their total is 1245.",
+     "question": "Predict the output: amounts = [1200, None, 45]; known = [a for a in amounts if a is not None]; print(len(known), sum(known))"
+    },
+    {
+     "hint": "Choose the two columns, then filter on the status column.",
+     "modelAnswer": "SELECT order_id, amount FROM orders WHERE status = 'completed'; This returns order 101 with 1200 and order 103 with 45.",
+     "question": "Write a SQL query that returns order_id and amount for completed orders from an orders table."
+    },
+    {
+     "hint": "Ask whether missing and zero mean the same thing.",
+     "modelAnswer": "Order 102 has a missing amount, not a known amount of zero. Replacing NULL with zero lowers the average and hides the fact that the amount is unknown. The average of the known amounts is (1200 + 45) / 2, which is 622.5, and the missing value should be reported separately.",
+     "question": "Spot the bug: a report calculates the average known order amount as (1200 + 0 + 45) / 3, using zero for order 102. Why is this misleading?"
+    },
+    {
+     "hint": "Think about what would connect a click row to an order row.",
+     "modelAnswer": "The click records cannot be reliably linked to customers or orders without a shared identifier. The business can count clicks, but it cannot trace the path from a click to order 101 or order 103. Adding a suitable identifier and timestamp would make that connection possible, subject to privacy rules.",
+     "question": "A website stores millions of clicks but does not store a customer or order identifier with each click. Why is it hard to learn which clicks led to completed orders?"
+    },
+    {
+     "hint": "Separate the whole record from a named field inside it.",
+     "modelAnswer": "The row is the full record for order 103. One column is amount, and its value in that row is 45. The status column has the value completed.",
+     "question": "For order 103 with amount 45 and status completed, name the row, one column, and one value."
+    }
+   ],
    "teachBack": [
-    "In your own words, what is data?",
-    "What is the difference between an event and a row?",
-    "Why is order 102 a problem, and whose job is it to fix it?"
+    "What is data, and how does an everyday event become a row?",
+    "Why does order 102 have NULL rather than zero for its amount?",
+    "How do raw order rows become useful information?"
    ],
-   "videoVisual": "Black background. A soft tap of light becomes order 101, then settles into a glowing row. Orders 102 and 103 join it; the three rows align into a clean dark-glass table. Order 102's empty amount cell pulses gently amber while the voice points it out."
+   "videoVisual": "On a black dark-glass background, three soft glowing order cards slide into view and settle into neat rows. The card for order 102 glows amber where its amount is missing, while orders 101 and 103 glow green as completed. The rows then lift together into one clear table as the voice points out that everyday events have become data."
   },
   "pyspark-1": {
-   "code": "from pyspark.sql import SparkSession\n\nspark = SparkSession.builder.appName(\"why-spark\").getOrCreate()\n\norders = spark.read.csv(\"orders.csv\", header=True)\n\nprint(orders.count())   # Spark spreads this counting\n                        # across every executor",
+   "code": "# Tiny illustration: real Spark data is far larger\nfrom pyspark.sql import SparkSession\nspark = SparkSession.builder.appName(\"why-spark\").getOrCreate()\norders = [(101, 1200, \"completed\"), (102, None, \"pending\"), (103, 45, \"completed\")]\ndf = spark.createDataFrame(orders, [\"order_id\", \"amount\", \"status\"])\ndistributed = df.repartition(3)\nprint(\"Partitions:\", distributed.rdd.getNumPartitions())\ncompleted = distributed.filter(\"status = 'completed'\")\ncompleted.groupBy(\"status\").sum(\"amount\").show()\nspark.stop()",
    "codeTitle": "why_spark.py",
-   "example": "Our three orders — 101 for 1200, 102 pending, 103 for 45 — fit on one laptop without breaking a sweat, so Spark would be pure overhead. But imagine three billion orders: one machine runs out of memory, while a hundred executors each count their own slice of partitions and the driver adds up a hundred small numbers into the final total.",
-   "exercise": "Check the size of a file on your laptop and your machine's RAM. Then answer: if your orders file were 500 GB, which step breaks first on one machine — storing it, loading it into memory, or counting it? Write one sentence for each.",
-   "explanation": "Spark exists for the moment data outgrows one computer: a single machine has limited memory and does one thing at a time, so instead of buying a bigger machine, Spark spreads the work across many. It splits the data into slices called partitions, sends each slice to a worker machine called an executor, and they all process their slice at the same time before the partial answers are combined. You still write ordinary Python through PySpark — you describe what should happen, and Spark decides how to spread it. The cost of this power is coordination: moving data between machines (a shuffle) is slow, so good Spark code moves data as little as possible, and for small data plain Python is simply faster.",
-   "idea": "Spark splits one big job across many machines, so data too large for one computer still gets processed.",
-   "interviewA": "When the data no longer fits comfortably in one machine's memory, or the processing time on one machine misses the deadline. For small data, pandas is simpler and faster because Spark's coordination overhead is not worth it. The senior answer names the threshold, not just the tool.",
-   "interviewQ": "When would you use Spark instead of plain Python or pandas?",
+   "commonMistakes": [
+    {
+     "fix": "For small data, cluster start-up and task scheduling can cost more than the calculation. Use pandas or plain Python when one machine finishes comfortably.",
+     "mistake": "Spark is always faster than pandas because it is distributed."
+    },
+    {
+     "fix": "Check skew, shuffle size, partition balance and memory spill before adding capacity. Extra executors cannot help much if one huge task dominates the runtime.",
+     "mistake": "Adding more executors will always fix a slow Spark job."
+    },
+    {
+     "fix": "Collecting pulls rows onto the driver and can exhaust its memory. Aggregate on the executors and collect only a small final result.",
+     "mistake": "Calling collect() is a safe way to finish a large aggregation."
+    },
+    {
+     "fix": "Spark is mainly a processing engine that reads from and writes to storage systems. Keep durable data in suitable storage and use Spark to transform it.",
+     "mistake": "Spark replaces the database or data lake where data lives."
+    }
+   ],
+   "deepDive": [
+    {
+     "body": "A single computer has fixed processor cores, memory, disk speed and network speed. It can process orders 101, 102 and 103 instantly, because three rows are tiny. Trouble begins when the same table holds hundreds of millions of orders and clicks, and a report must finish before people start work.\n\nBuying a larger machine is vertical scaling, and it can help for a while. Yet each upgrade costs more, still leaves one point of failure, and eventually reaches a practical ceiling. Spark offers horizontal scaling instead, spreading data and work across many ordinary machines.",
+     "diagram": {
+      "caption": "See each upgrade helping less while the single machine remains a limit.",
+      "kind": "growth",
+      "nodes": [
+       "Small orders table",
+       "Bigger single machine",
+       "Cost keeps rising",
+       "Ceiling is reached"
+      ],
+      "title": "Vertical Scaling Ceiling"
+     },
+     "heading": "One Machine Has Ceilings"
+    },
+    {
+     "body": "Spark divides a large table into partitions, which are smaller groups of rows. In a tiny illustration, order 101 could sit in one partition, order 102 in another and order 103 in another. In production, each partition might contain many thousands or millions of rows instead.\n\nExecutors can process separate partitions at the same time, so filtering completed orders does not wait for one processor to inspect every row. This parallelism is the central gain. It works best when partitions are balanced, because one huge partition can leave other executors idle while it finishes.",
+     "diagram": {
+      "caption": "See orders separated into partitions that executors can process together.",
+      "kind": "partition",
+      "nodes": [
+       "Orders table",
+       "Partition with 101",
+       "Partition with 102",
+       "Partition with 103"
+      ],
+      "title": "Rows Split Apart"
+     },
+     "heading": "Splitting Data Into Partitions"
+    },
+    {
+     "body": "The driver is the coordinator for a Spark application. It understands the requested transformation, builds a plan, breaks that plan into tasks and asks executors to run them. The executors hold partitions in memory or on disk and do the heavy row-by-row work.\n\nFor completed revenue, executors might calculate partial sums from their own partitions, including 1200 from order 101 and 45 from order 103. Those partial results are then combined into 1245, while pending order 102 contributes nothing. Keeping large data on executors matters, because pulling it all to the driver recreates the single-machine bottleneck.",
+     "diagram": {
+      "caption": "See the driver coordinate while executors calculate partial sums.",
+      "kind": "cluster",
+      "nodes": [
+       "Driver builds plan",
+       "Executor sums 1200",
+       "Executor sums 45",
+       "Combined total 1245"
+      ],
+      "title": "Driver And Executors"
+     },
+     "heading": "Driver Coordinates Executor Work"
+    },
+    {
+     "body": "Distributed work is not free. Some operations, such as grouping by customer or joining orders to customers, need related rows to meet on the same executor. Spark moves rows across the network during a shuffle, and that movement can cost more time than the calculation itself.\n\nDistribution also brings resilience, because Spark tracks how partitions were created and can recompute a lost partition on another executor. That protection has limits, since driver failure or badly skewed data can still stop or slow a job. Good Spark design therefore balances parallelism against network movement and uneven work.",
+     "diagram": {
+      "caption": "See related rows travel before they can be grouped or joined.",
+      "kind": "shuffle",
+      "nodes": [
+       "Orders by customer",
+       "Rows cross network",
+       "Matching rows meet",
+       "One executor waits"
+      ],
+      "title": "Shuffles Move Rows"
+     },
+     "heading": "Shuffles And Failure Costs"
+    },
+    {
+     "body": "Spark is a poor choice for three orders, a small spreadsheet or a quick local analysis that already runs in seconds. Starting a cluster, scheduling tasks and moving data can take longer than the work itself. A single machine with pandas, SQL or plain Python is often clearer, cheaper and easier to debug.\n\nSpark earns its complexity when data volume, processing time or reliability needs exceed what one machine can sensibly provide. The decision should come from measured size, runtime and growth, not from fashion. A calm engineer can explain both sides: scale out when needed, and stay simple when simple is enough.",
+     "diagram": {
+      "caption": "See local tools suit small work, while Spark suits larger work.",
+      "kind": "flow",
+      "nodes": [
+       "Small data locally",
+       "Large data distributed",
+       "Measure before scaling"
+      ],
+      "title": "Choose Right Size"
+     },
+     "heading": "When Spark Is Unneeded"
+    }
+   ],
+   "diagram": {
+    "caption": "See work spread across executors when one machine cannot hold the job.",
+    "kind": "cluster",
+    "nodes": [
+     "Millions of orders",
+     "One machine fills",
+     "Executors share partitions",
+     "Partial sums combine"
+    ],
+    "title": "One Machine Fills"
+   },
+   "example": "Orders 101, 102 and 103 alone fit easily on a laptop, so Spark would add needless overhead. Imagine the same orders table with hundreds of millions of rows, where one executor sums completed order 101 at 1200 and another sums completed order 103 at 45. Their partial sums combine to 1245, while pending order 102 with its missing amount is excluded from completed revenue.",
+   "exercise": "In ten minutes, run the snippet and note the partition count and completed total, then change repartition(3) to repartition(1) and run it again. Write two sentences explaining why the total remains 1245 while the opportunity for parallel work changes.",
+   "explanation": "Spark is a distributed processing engine for data that is too large or too slow to handle comfortably on one machine. It splits a dataset into partitions and sends work on those partitions to executors across a cluster, while the driver coordinates the plan. Those executors can filter, join and aggregate in parallel, and Spark can recompute lost partitions if a machine fails. This horizontal scaling can process volumes that would exhaust one machine's memory, processor or disk. The trade-off is extra complexity and network movement, so Spark only earns its place when the scale truly needs it.",
+   "idea": "Spark spreads large data work across many machines when one computer becomes the bottleneck.",
+   "interviewA": "I would start with measured data size, runtime and growth rather than choosing Spark by default. Pandas or a larger single machine is simpler when the data fits comfortably and finishes on time. Spark becomes attractive when partitions can be processed in parallel across executors because one machine is limited by memory, processor or disk. I would also check shuffle cost and skew, since distribution can make a poorly shaped job slower.",
+   "interviewQ": "Why would you choose Spark over a bigger single machine or pandas?",
+   "interviewQuestions": [
+    {
+     "answer": "I would start with measured data size, runtime and growth rather than choosing Spark by default. Pandas or a larger single machine is simpler when the data fits comfortably and finishes on time. Spark becomes attractive when partitions can be processed in parallel across executors because one machine is limited by memory, processor or disk. I would also check shuffle cost and skew, since distribution can make a poorly shaped job slower.",
+     "followUp": "How would you prove that Spark is needed before migrating the job?",
+     "question": "Why would you choose Spark over a bigger single machine or pandas?"
+    },
+    {
+     "answer": "Vertical scaling makes one machine larger by adding processor, memory or faster storage. Horizontal scaling adds more machines and divides data and tasks between them. Vertical scaling is simpler and can be enough for moderate growth, but it has cost and capacity ceilings. Horizontal scaling reaches larger volumes, although it adds shuffle, coordination and failure handling.",
+     "followUp": "At what point would you stop upgrading the single machine?",
+     "question": "What is the difference between vertical and horizontal scaling, and when does each win?"
+    },
+    {
+     "answer": "I would inspect task duration, input size and shuffle read for each task in the Spark interface. One very long task often means skewed keys, such as one customer owning far more orders than others, or a partition that is much larger than the rest. I would also check memory spill, garbage collection and whether most executors are idle. Fixes might include repartitioning, salting a hot key, filtering earlier or changing the join strategy, depending on the evidence.",
+     "followUp": "How would you confirm skew rather than simply guessing?",
+     "question": "A Spark job has many executors but one task runs far longer than the rest. How would you investigate it?"
+    },
+    {
+     "answer": "Spark can usually recompute the lost partition from its lineage and run that task on another executor. This is why distributed processing can survive an individual executor failure. Driver failure is more serious because the driver coordinates the application, so the job commonly needs to restart unless the deployment provides recovery. Checkpointing and reliable storage can also matter for long or streaming jobs.",
+     "followUp": "What information does Spark need to recompute a lost partition?",
+     "question": "What happens if an executor fails during a Spark job, and how is driver failure different?"
+    },
+    {
+     "answer": "I would keep the filter and aggregation distributed rather than collecting rows to the driver.\n\nfrom pyspark.sql.functions import sum as spark_sum\nresult = df.filter(df.status == \"completed\").agg(spark_sum(\"amount\").alias(\"completed_total\"))\nresult.show()\n\nOrders 101 and 103 contribute 1200 and 45, while pending order 102 is excluded, so the completed total is 1245. A null amount would be ignored by sum, so I would confirm whether that matches the business rule.",
+     "followUp": "How should missing amounts be reported rather than silently ignored?",
+     "question": "Given a PySpark DataFrame called df with order_id, amount and status, write code for the total completed amount."
+    },
+    {
+     "answer": "Too few partitions can leave executor cores idle and make each task large enough to spill or run out of memory. Too many partitions create scheduling overhead and many small tasks or files. I would consider input size, executor cores, shuffle volume and observed task duration together. Then I would tune from measurements, watching for skew rather than treating any fixed partition size as a universal rule.",
+     "followUp": "Which Spark interface metrics would you inspect after changing the partition count?",
+     "question": "How do you judge whether a Spark job has too many or too few partitions?"
+    }
+   ],
    "notice": [
-    "Three orders fit on one machine; three billion do not.",
-    "The data is split into partitions before any work happens.",
-    "You write Python once; Spark decides how to spread it."
+    "Notice one machine fills before the job ends.",
+    "Notice Spark splits orders into smaller partitions.",
+    "Notice executors work at the same time.",
+    "Notice partial sums still need combining."
    ],
-   "picture": "Imagine counting every order your company has ever received — not three orders, but three billion. One laptop would take days and run out of memory. Now imagine a hundred laptops, each counting its own slice, then adding the answers together. That is Spark.",
+   "picture": "One cook cannot prepare a large banquet alone before the guests arrive. A kitchen team can split ingredients, dishes and washing up between several people.",
+   "practiceQuestions": [
+    {
+     "hint": "Think about which physical resources stay fixed while rows keep arriving.",
+     "modelAnswer": "The code may stay simple, but the machine still has fixed processor cores, memory, disk speed and network speed. As orders and clicks grow, filtering or joining them takes longer and may no longer fit comfortably in memory. Spark helps by splitting the table into partitions and processing those partitions in parallel across executors.",
+     "question": "Explain in your own words why an orders table can outgrow one machine even if the code stays the same."
+    },
+    {
+     "hint": "Look at the status of each order before adding any amounts.",
+     "modelAnswer": "The total is 1245. Order 101 contributes 1200 and order 103 contributes 45 because both are completed. Order 102 is pending, so it is filtered out and its missing amount does not enter the sum.",
+     "question": "A DataFrame contains order 101 with amount 1200 and status completed, order 102 with a missing amount and status pending, and order 103 with amount 45 and status completed. What total does filtering for completed orders and summing amount produce, and why?"
+    },
+    {
+     "hint": "Group by the status column, then count the rows in each group.",
+     "modelAnswer": "result = df.groupBy(\"status\").count()\nresult.show()\n\nFor orders 101, 102 and 103, the result shows two completed orders and one pending order.",
+     "question": "Write PySpark code that counts orders by status in a DataFrame called df with columns order_id, amount and status."
+    },
+    {
+     "hint": "Ask where every row travels before the sum happens.",
+     "modelAnswer": "Collecting pulls hundreds of millions of rows onto the driver, recreating the single-machine bottleneck and risking driver memory failure. The filter and sum should stay distributed, for example with df.filter(df.status == \"completed\").agg(spark_sum(\"amount\")), so only the small aggregated result needs to be shown or collected.",
+     "question": "Spot the scaling bug: rows = df.collect() is used on hundreds of millions of orders, then Python sums completed amounts on the driver. Why is this dangerous, and what should replace it?"
+    },
+    {
+     "hint": "Compare measured size and runtime with the cost of running a cluster.",
+     "modelAnswer": "The clicks job is the stronger Spark candidate because its volume and deadline pressure suggest that one machine is becoming the bottleneck. The 800 MB orders job already finishes quickly, so a simpler single-machine tool is probably clearer and cheaper. The decision should still be checked against growth, cost and shuffle behaviour.",
+     "question": "One nightly job processes an 800 MB orders file in two minutes on a single machine. Another job processes four terabytes of clicks every hour and keeps missing its deadline. Which job is the stronger Spark candidate, and why?"
+    },
+    {
+     "hint": "Consider whether the work can be shared evenly when one key dominates.",
+     "modelAnswer": "The data is skewed. Rows for the dominant customer must largely be handled together during the grouping shuffle, so one executor or task receives far more work than the others. Extra executors finish their smaller tasks and wait, while the longest task controls the overall runtime.",
+     "question": "A Spark job groups millions of orders by customer, but one customer owns 70 percent of the rows and the job stays slow after more executors are added. What is likely happening?"
+    }
+   ],
    "teachBack": [
-    "What two limits does one machine hit as data grows?",
-    "What is a partition, in one sentence?",
-    "Why is Spark the wrong tool for our three orders?"
+    "Why can one machine become the bottleneck as orders and clicks grow?",
+    "How do the driver, executors and partitions share a Spark job?",
+    "When would you avoid Spark and keep the work on one machine?"
    ],
-   "videoVisual": "One small glowing machine tries to hold a growing river of order rows and starts to strain. The river splits into calm parallel streams, each flowing into its own machine; the partial counts merge back into one number. Orders 101, 102, 103 ride the first stream."
+   "videoVisual": "On a black background, dark-glass cards for orders 101, 102 and 103 glow softly, then multiply into a dense stream flowing into one glass machine that gradually fills and pulses amber. The stream divides into calm blue paths towards several executor panels, where partial sums 1200 and 45 glow before merging into 1245, while pending order 102 dims and moves aside. The voice points out the filling machine, the split into partitions and the moment the partial sums combine."
   },
   "dsa-1": {
-   "code": "amounts = [1200, 45, 300]   # input\n\nlargest = amounts[0]\nfor amount in amounts:\n    if amount > largest:\n        largest = amount\n\nprint(largest)              # output: 1200",
-   "codeTitle": "algorithm.py",
-   "example": "To find the largest order amount in [1200, 45, 300], remember the first value, 1200, then compare each next value against it and keep whichever is bigger. Neither 45 nor 300 beats 1200, so the output is 1200 — the same answer on every run, because every step was decided before the recipe started.",
-   "exercise": "Write the recipe, in plain words, for finding the smallest amount in [1200, 45, 300] — input, steps, output. Then change one step on purpose and see how the answer breaks. That fragility is why precision matters.",
-   "explanation": "An algorithm is a precise recipe that turns an input into an output: it takes something in, follows steps decided completely in advance, and produces a result, with no guessing anywhere. The same problem usually has many possible algorithms, so choosing well is the real skill — a good algorithm is correct for every valid input and stays efficient in time and memory as the input grows, which is what Big O describes. Algorithms work on data structures, the containers that hold the data, so the two are really one subject: containers plus recipes, chosen together.",
-   "idea": "An algorithm is a precise recipe of steps that turns an input into an output.",
-   "interviewA": "An algorithm is a finite, precise sequence of steps that transforms an input into an output. A good one is correct for every valid input, and efficient in time and memory as the input grows — which we describe with Big O notation rather than stopwatch timings.",
-   "interviewQ": "What is an algorithm, and how do you judge whether one is good?",
+   "code": "orders = [\n    {\"id\": 101, \"amount\": 1200, \"status\": \"completed\"},\n    {\"id\": 102, \"amount\": None, \"status\": \"pending\"},\n    {\"id\": 103, \"amount\": 45, \"status\": \"completed\"},\n]\n\ntotal = 0\nfor order in orders:\n    if order[\"status\"] == \"completed\":\n        total += order[\"amount\"]\n\nprint(total)  # 1245",
+   "codeTitle": "what_is_an_algorithm.py",
+   "commonMistakes": [
+    {
+     "fix": "State the input, the exact rules, and the output before writing code. If another person cannot follow it, it is not clear enough yet.",
+     "mistake": "People call any piece of code an algorithm, even when the steps are vague."
+    },
+    {
+     "fix": "Include an awkward case such as pending order 102 with a missing amount. Decide the rule for it before you code.",
+     "mistake": "People test only tidy examples and forget missing or empty input."
+    },
+    {
+     "fix": "Ask how time and memory grow as the input grows. A small test proves correctness on that test, not safety at scale.",
+     "mistake": "People assume a method that works on three orders will work on millions."
+    },
+    {
+     "fix": "Describe the recipe in plain English or pseudocode, then translate it into code. This separates thinking errors from syntax errors.",
+     "mistake": "People jump into a language before they understand the problem."
+    }
+   ],
+   "deepDive": [
+    {
+     "body": "Every algorithm needs a clear starting point, a clear method, and a clear end point. In our example the input is three orders: 101 with amount 1200 and status completed, 102 with a missing amount and status pending, and 103 with amount 45 and status completed. The method checks the status of each order and adds the amount only when the order is completed. The output is one number, 1245, which answers the original question.\n\nVague wording hides decisions that the computer cannot guess. Saying add the orders does not explain whether pending order 102 counts, or what to do when its amount is missing. A useful algorithm names those rules plainly, so another person can follow it and reach the same answer. That clarity is what makes the method testable.",
+     "diagram": {
+      "caption": "See the three orders become one checked total.",
+      "kind": "flow",
+      "nodes": [
+       "Orders 101-103",
+       "Check status",
+       "Add completed amounts",
+       "Output 1245"
+      ],
+      "title": "Input To Output"
+     },
+     "heading": "Input Steps And Output"
+    },
+    {
+     "body": "An algorithm is the idea, while a program is one written version of that idea. The same completed-order total could be written in Python, SQL, or PySpark, and the underlying method would still be to inspect each order, keep completed ones, and add their amounts. Changing the language changes the spelling, not the recipe. This is why we can discuss an algorithm on a whiteboard before any code exists.\n\nThe distinction matters when something goes wrong. If the total wrongly includes pending order 102, the fault may be in the recipe itself, not in Python. If the recipe is sound but a bracket is missing, the fault is only in the program. Naming the level of the problem saves time, because it tells you whether to rethink the method or merely repair the code.",
+     "diagram": {
+      "caption": "The recipe stays the same when the language changes.",
+      "kind": "layers",
+      "nodes": [
+       "One clear recipe",
+       "Python version",
+       "SQL version",
+       "Same total 1245"
+      ],
+      "title": "Idea Versus Code"
+     },
+     "heading": "Algorithm Versus Program"
+    },
+    {
+     "body": "Plain English is best for checking that everyone agrees on the problem. Pseudocode keeps the shape of code without tying you to one language, so it suits planning and interviews. A flowchart helps when decisions and loops are easier to see than to read. Real code is needed when the computer must run the method and tests must prove it behaves.\n\nFor our orders, plain English might say to add amounts for completed orders only. Pseudocode would show a loop over orders 101, 102, and 103 with a condition on status. Python then makes that condition exact, including how a missing amount is represented. Moving between these forms is a skill in itself, and it prevents coding before the problem is understood.",
+     "diagram": {
+      "caption": "The same method can be shown at different levels of detail.",
+      "kind": "flow",
+      "nodes": [
+       "Plain English",
+       "Pseudocode sketch",
+       "Flowchart picture",
+       "Running Python code"
+      ],
+      "title": "Four Ways To Describe"
+     },
+     "heading": "Ways To Describe Algorithms"
+    },
+    {
+     "body": "An algorithm must give the right answer for awkward input, not only for tidy input. Our three orders already contain an awkward case, because order 102 is pending and its amount is missing. Skipping it by status avoids trying to add a missing value. A harder case would be a completed order with a missing amount, and the recipe must state whether to skip it, treat it as zero, or raise an error.\n\nEmpty input needs a rule too, since a total of zero may be sensible while an error may be safer for a finance report. These choices are part of the algorithm, not small details to invent while coding. Speed only matters after the answer is trusted. A fast total that quietly includes the wrong orders is worse than a slower one that is correct.",
+     "diagram": {
+      "caption": "Order 102 tests whether the rules handle missing data.",
+      "kind": "quality",
+      "nodes": [
+       "Order 102 pending",
+       "Amount is missing",
+       "Skip by status",
+       "Total stays 1245"
+      ],
+      "title": "Awkward Cases Matter"
+     },
+     "heading": "Correctness Before Speed"
+    },
+    {
+     "body": "Checking each order once is cheap for three orders and still sensible for three million, because the work grows in line with the input. A different method that compares every order with every other order would grow far faster, and it could become unusable even though it worked in a small test. This growth in time and memory is the cost we study throughout this series. Later episodes will give that cost a name and a notation.\n\nProduction adds further limits, such as deadlines, memory, and the cost of moving data between machines. A method that keeps every order in memory may be fine on a laptop yet fail in a large pipeline. The practical question is therefore not only whether the recipe works, but whether it still works at the size, speed, and reliability the job demands.",
+     "diagram": {
+      "caption": "One pass grows gently, while comparing everything grows sharply.",
+      "kind": "growth",
+      "nodes": [
+       "3 orders",
+       "3 million orders",
+       "One pass each",
+       "Work grows steadily"
+      ],
+      "title": "Cost As Data Grows"
+     },
+     "heading": "Cost As Data Grows"
+    }
+   ],
+   "diagram": {
+    "caption": "Follow the boxes from the orders to one clear result.",
+    "kind": "flow",
+    "nodes": [
+     "Orders 101-103",
+     "Check each amount",
+     "Keep completed only",
+     "Total is 1245"
+    ],
+    "title": "Recipe For Orders"
+   },
+   "example": "Suppose we need the total of completed orders from 101 at 1200, 102 with a missing amount and pending, and 103 at 45. The algorithm checks each order, keeps only completed ones, and adds 1200 and 45. It returns 1245 and leaves order 102 out.",
+   "exercise": "Write the steps, in plain English, for finding the largest completed order among 101, 102 and 103, then turn them into Python. Test it and check that it returns order 101 with amount 1200, while order 102 is skipped because it is pending.",
+   "explanation": "An algorithm is a precise set of instructions for solving a problem. It takes some input, follows clear steps in a defined order, and produces an output. The steps must be unambiguous, so in the basic algorithms in this series the same input leads to the same result. A good algorithm also finishes in reasonable time and does not waste memory. Choosing the right one matters because a clear but slow method can fail when the data grows.",
+   "idea": "An algorithm is a clear recipe of steps that turns input into a result.",
+   "interviewA": "I would describe it as a precise recipe that turns defined input into a defined output. In production I check correctness on edge cases, such as a missing amount, before I worry about speed. I then look at how time and memory grow as the data grows, because a method that works on three orders may fail on millions. A good algorithm is correct, clear, and affordable at the expected scale.",
+   "interviewQ": "How would you explain an algorithm to a junior engineer, and how do you judge whether it is good enough for production?",
+   "interviewQuestions": [
+    {
+     "answer": "I would describe it as a precise recipe that turns defined input into a defined output. In production I check correctness on edge cases, such as a missing amount, before I worry about speed. I then look at how time and memory grow as the data grows, because a method that works on three orders may fail on millions. A good algorithm is correct, clear, and affordable at the expected scale.",
+     "followUp": "How would you test the edge case where a completed order has a missing amount?",
+     "question": "How would you explain an algorithm to a junior engineer, and how do you judge whether it is good enough for production?"
+    },
+    {
+     "answer": "An algorithm is the method for solving the problem. A program is that method written in a language a computer can run. A data structure is how the data is organised while the method works, such as a list of orders. The choice of structure can make the same broad method much faster or much slower.",
+     "followUp": "Can the same algorithm use different data structures?",
+     "question": "What is the difference between an algorithm, a program, and a data structure?"
+    },
+    {
+     "answer": "I would check whether the code touches the amount before it checks the status. For order 102, the status check should skip the order before any addition is attempted. I would then ask what rule should apply to a completed order with a missing amount, because that case needs an explicit decision. I would add both cases as tests so the fault cannot return quietly.",
+     "followUp": "Should a missing completed amount be treated as zero or as an error, and who decides?",
+     "question": "A job crashes when it reaches order 102, which is pending with a missing amount. How would you debug the algorithm?"
+    },
+    {
+     "answer": "I would count how the work grows, especially any step that compares many records with many others. I would also check memory use and whether data is being pulled onto one machine instead of being processed where it sits. For a simple total, one pass that adds completed amounts is enough, and a distributed engine can split that work safely. I would measure the new version on realistic data and compare its output with the old one before releasing it.",
+     "followUp": "How would you prove the new version gives the same total as the old one?",
+     "question": "A method works on three orders but is far too slow on fifty million orders in a pipeline. What would you check?"
+    },
+    {
+     "answer": "Check the status before touching the amount, so pending order 102 is skipped safely.\n\n```python\ndef completed_total(orders):\n    total = 0\n    for order in orders:\n        if order[\"status\"] == \"completed\":\n            total += order[\"amount\"]\n    return total\n```\n\nWith amounts 1200 and 45 for the completed orders, the function returns 1245. An empty list returns 0. This version assumes a completed order always has an amount, so that rule should be confirmed before production use.",
+     "followUp": "How would you change the function to also count the completed orders?",
+     "question": "Write a Python function that returns the total amount for completed orders, using orders 101, 102 and 103 as your test."
+    },
+    {
+     "answer": "It should have a defined input and a defined output. Each step should be clear enough that there is no guesswork about what to do next. It should finish after a finite number of steps and produce a result, rather than running forever. It should also be practical to carry out with the time and memory available.",
+     "followUp": "Which property is broken by the instruction to add the big orders?",
+     "question": "What properties should a well-formed algorithm have?"
+    }
+   ],
    "notice": [
-    "The recipe never guesses: every step is decided in advance.",
-    "The 'largest so far' value only changes when a bigger one appears.",
-    "Same input, same output, every single run."
+    "Notice order 102 is checked, not ignored silently.",
+    "Notice only completed orders reach the total.",
+    "Notice 1200 plus 45 gives 1245."
    ],
-   "picture": "A cooking recipe says: take these ingredients, do these steps in this order, get this dish. An algorithm is the same idea for a computer — no tasting, no guessing, just steps so clear that a machine can follow them without understanding anything.",
+   "picture": "Think of making tea from a written recipe. Anyone following the same clear steps should end up with the same cup.",
+   "practiceQuestions": [
+    {
+     "hint": "Think of a recipe, its input, and its output.",
+     "modelAnswer": "An algorithm is a clear recipe of steps that turns input into output. Here the input is orders 101, 102 and 103, the steps check each status and add the amount only for completed orders, and the output is 1245. Order 102 is skipped because it is pending and its amount is missing.",
+     "question": "In your own words, what is an algorithm? Use orders 101, 102 and 103 in your answer."
+    },
+    {
+     "hint": "Trace the status of each order in turn.",
+     "modelAnswer": "It prints 2. Orders 101 and 103 are completed, so the count rises twice, while pending order 102 does not raise the count.",
+     "question": "What does this print?\n\norders = [(101, 1200, \"completed\"), (102, None, \"pending\"), (103, 45, \"completed\")]\ncount = 0\nfor order_id, amount, status in orders:\n    if status == \"completed\":\n        count += 1\nprint(count)"
+    },
+    {
+     "hint": "Keep the best amount seen so far, and check the status before comparing amounts.",
+     "modelAnswer": "```python\nbest = 0\nfor order in orders:\n    if order[\"status\"] == \"completed\" and order[\"amount\"] > best:\n        best = order[\"amount\"]\nprint(best)  # 1200\n```\nOrder 102 is skipped because it is pending, so its missing amount is never compared. The largest completed amount is 1200 from order 101.",
+     "question": "The variable orders holds order 101 with amount 1200 and status completed, order 102 with a missing amount and status pending, and order 103 with amount 45 and status completed. Write Python that prints the largest completed amount."
+    },
+    {
+     "hint": "Look at the values for order 102 and at the order of the two checks.",
+     "modelAnswer": "The code compares the amount before checking the status, so for order 102 it tries to compare a missing amount, None, with 0 and Python raises an error. Check the status before the amount, for example with order[\"status\"] == \"completed\" and order[\"amount\"] is not None. That version skips order 102 and prints 1245, although skipping a completed order with a missing amount is a rule that should be confirmed rather than assumed.",
+     "question": "Spot the bug. The orders are 101 at 1200 completed, 102 with a missing amount and pending, and 103 at 45 completed.\n\ntotal = 0\nfor order in orders:\n    if order[\"amount\"] > 0 and order[\"status\"] == \"completed\":\n        total += order[\"amount\"]\nprint(total)"
+    },
+    {
+     "hint": "Compare how the work grows when every record meets every other record.",
+     "modelAnswer": "The problem is growth: comparing every order with every other order makes the work grow far faster than the number of orders, so a method that passed a tiny test becomes unusable at scale. For a completed-order total, one pass is enough: check each order once, add the amount when the status is completed, and return the total. The work then grows in line with the input.",
+     "question": "A dashboard total is correct for three orders, but the job times out at fifty million orders because the code compares every order with every other order. What is the problem, and what simpler algorithm would you use for a completed-order total?"
+    },
+    {
+     "hint": "Think about the recipe compared with the spelling.",
+     "modelAnswer": "The algorithm stayed the same: inspect each order, keep the completed ones, and add 1200 and 45 to reach 1245, leaving pending order 102 out. What changed is the program, meaning the language and syntax used to express that recipe.",
+     "question": "The completed-order total for orders 101, 102 and 103 is written once in Python and once in SQL, and both return 1245. What stayed the same, and what changed?"
+    }
+   ],
    "teachBack": [
-    "What are the three parts of every algorithm?",
-    "Walk me through finding the largest amount, step by step.",
-    "Two algorithms solve the same problem — what makes one better?"
+    "Can you define an algorithm without using the word code?",
+    "Can you walk through orders 101, 102 and 103 and explain why the total is 1245?",
+    "Can you explain why a correct method on three orders might still fail on millions?"
    ],
-   "videoVisual": "Three glowing amount cards — 1200, 45, 300 — pass one by one under a soft spotlight. A 'largest so far' marker sits on 1200 and never moves; 45 and 300 dim as they are compared and set aside. The final card glows: 1200."
+   "videoVisual": "On a black background, three dark-glass cards for orders 101, 102 and 103 slide in from the left. A soft white glow moves across each card in turn, order 102 dims as it is skipped, and the amounts 1200 and 45 travel into a glass total box that brightens to show 1245. The voice points out that the glow is following the recipe, checking status before adding."
   },
   "concepts-2": {
-   "code": "orders = [\n    # order_id  amount  status      <- columns\n    (101,       1200,   \"completed\"),  # <- row\n    (102,       None,   \"pending\"),    # <- row\n    (103,       45,     \"completed\"),  # <- row\n]\n\namounts = [row[1] for row in orders]\nprint(amounts)   # one column, read downwards",
-   "codeTitle": "table_row_column.py",
-   "example": "Read across order 101 and you get one order's story: 1200, completed. Read down the amount column instead — 1200, missing, 45 — and you can total the completed sales as 1245, while order 102's empty cell shows the shape holding even when a value is absent.",
-   "exercise": "Draw the orders table on paper. Circle one row, underline one column, and write the question each one answers. Then add a fourth order of your own — what must you fill in to keep the shape?",
-   "explanation": "A table is a set of rows that all share the same columns: each row is one recorded event, and each column is one kind of fact repeated for every event, like amount or status. That shared shape is what makes data queryable — because every row has an amount column, you can ask for the sum of all amounts in one breath, and reading down a column answers a different question from reading across a row. Columns also carry types, so amount is a number and status is text, and broken type promises are a classic cause of pipeline failures. Almost everything in data engineering is tables going in and tables coming out, even when the storage underneath is files.",
-   "idea": "A table is rows of events sharing the same columns of facts.",
-   "interviewA": "A row is one recorded event; a column is one attribute across all events. It matters because storage and query engines are built around it — row stores fetch whole records fast, columnar formats like Parquet read single columns fast. Choosing wrong shows up directly in cost and speed.",
-   "interviewQ": "What is the difference between a row and a column, and why does the distinction matter?",
+   "code": "CREATE TABLE orders (\n  order_id INT,\n  amount INT,\n  status VARCHAR(20)\n);\n\nINSERT INTO orders VALUES\n  (101, 1200, 'completed'),\n  (102, NULL, 'pending'),\n  (103, 45, 'completed');\n\nSELECT order_id, amount, status\nFROM orders;",
+   "codeTitle": "table_row_column.sql",
+   "commonMistakes": [
+    {
+     "fix": "Remember that a row runs across for one record, such as order 101, while a column runs down for one property, such as amount.",
+     "mistake": "People mix up rows and columns because both look like lines in a grid."
+    },
+    {
+     "fix": "Say that NULL means missing or unknown, and decide openly whether missing amounts should be excluded, reported, or investigated.",
+     "mistake": "People treat the NULL amount for order 102 as if it were zero."
+    },
+    {
+     "fix": "Ask for sorting in the query, such as ORDER BY order_id, when the order of the result matters.",
+     "mistake": "People assume rows will always come back in the order they were added."
+    },
+    {
+     "fix": "Keep one value in each cell, and use extra rows or a related table when one order has many items.",
+     "mistake": "People squeeze several values into one cell, such as a list of items in a single amount cell."
+    }
+   ],
+   "deepDive": [
+    {
+     "body": "A row gathers all the facts that belong to one thing or one event. In the orders table, the row for order 101 says the amount is 1200 and the status is completed, so those two values describe the same order. The row for order 103 says something different, with amount 45 and status completed, and it should not be mixed with order 101.\n\nThis idea is called the grain of the table, meaning what one row represents. If one row means one order, order 101 appears once. If one row means one item inside an order, order 101 may appear several times, and counting rows would no longer count orders. Naming the grain early prevents many quiet mistakes in reports.",
+     "diagram": {
+      "caption": "Each horizontal line holds the facts for a single order.",
+      "kind": "table",
+      "nodes": [
+       "Order 101 row",
+       "Order 102 row",
+       "Order 103 row"
+      ],
+      "title": "One Row, One Order"
+     },
+     "heading": "A Row Is One Record"
+    },
+    {
+     "body": "A column gives one property a name and a place in every row. The amount column always answers the same question, how much the order was worth, whether the value is 1200 for order 101 or 45 for order 103. The status column answers a different question, whether the order is completed or pending.\n\nClear column names make data easier to use because the meaning travels with the values. A column called amount is clearer than a loose number with no label, and a column called status is clearer than a second unexplained word. When a column tries to hold two meanings at once, filtering and checking both become messy and error prone.",
+     "diagram": {
+      "caption": "Read down amount to compare the same fact across orders.",
+      "kind": "structure",
+      "nodes": [
+       "amount column",
+       "1200 for 101",
+       "NULL for 102",
+       "45 for 103"
+      ],
+      "title": "One Column, One Meaning"
+     },
+     "heading": "Columns Name One Property"
+    },
+    {
+     "body": "A cell is the meeting point of one row and one column. The amount cell for order 101 holds 1200, and the status cell for order 102 holds pending. Keeping one value in each cell makes the table simple to search, because a tool can compare values without unpacking a list hidden inside a cell.\n\nA missing value is shown as NULL, which means unknown or not recorded, not zero and not an empty word. Order 102 has a NULL amount, so it should not be treated as an order worth nothing. This distinction matters in sums and averages, because quietly turning missing amounts into zero can change the answer and hide a data problem.",
+     "diagram": {
+      "caption": "Order 102 has a missing amount, shown as NULL.",
+      "kind": "quality",
+      "nodes": [
+       "102 amount cell",
+       "NULL means missing",
+       "Not zero"
+      ],
+      "title": "NULL Is Not Zero"
+     },
+     "heading": "Cells Hold Single Values"
+    },
+    {
+     "body": "The schema is the agreed shape of a table, including column names and data types. It might say order_id is a whole number, amount is a number, and status is text. That agreement helps tools reject values that do not fit, such as the word banana placed in the amount column.\n\nRow order is not part of that promise in most table systems, so order 103 might be returned before order 101 unless a query asks for sorting. Column order is also less important than column names, because good queries name the columns they need. Relying on position alone is fragile when someone adds a new column later.",
+     "diagram": {
+      "caption": "Names and types say what each column may hold.",
+      "kind": "structure",
+      "nodes": [
+       "order_id number",
+       "amount number",
+       "status text"
+      ],
+      "title": "Schema Defines The Shape"
+     },
+     "heading": "Schema Keeps Shape Honest"
+    },
+    {
+     "body": "A small table with orders 101, 102, and 103 is easy to inspect by eye. A production table may hold millions of rows, but the basic idea stays the same, with more rows added under the same columns. Tools can then filter by status, sum the amount column, or group rows without reading every fact by hand.\n\nGrowth brings choices about adding columns, splitting related facts into another table, and checking for duplicate rows. Customer names, for example, may belong in a customers table rather than being repeated on every order row. Good table design keeps each fact in a clear place, so updates stay consistent and questions stay trustworthy.",
+     "diagram": {
+      "caption": "Millions of rows can still share the same columns.",
+      "kind": "growth",
+      "nodes": [
+       "Three orders",
+       "Same columns",
+       "Millions of rows"
+      ],
+      "title": "Same Shape, More Rows"
+     },
+     "heading": "Tables Grow And Change"
+    }
+   ],
+   "diagram": {
+    "caption": "See order 101 as one row and amount as one column.",
+    "kind": "table",
+    "nodes": [
+     "order, amount, status",
+     "101, 1200, completed",
+     "102, NULL, pending",
+     "103, 45, completed"
+    ],
+    "title": "Rows And Columns"
+   },
+   "example": "In an orders table, order 101 is one row with amount 1200 and status completed. Order 102 is another row, but its amount cell is NULL because the amount is missing, and its status is pending. Reading down the amount column compares 1200, missing, and 45, while reading across order 103 shows amount 45 and status completed.",
+   "exercise": "Spend five minutes creating the orders table from the code and adding a fourth row of your own with an order id, an amount, and a status. Then point to one row, one column, and one cell, and say in one sentence what each one means.",
+   "explanation": "A table organises data as rows and columns, like a tidy grid. Each row holds one complete record, such as order 101, and each column holds one kind of fact about every record, such as amount or status. The cell where a row and column meet holds a single value, or NULL when that value is missing. This shared shape lets people and tools ask clear questions, such as which completed orders have an amount above 100. Without that shape, the same facts become hard to compare, check, or trust.",
+   "idea": "A table is a grid where each row is one record and each column is one kind of fact.",
+   "interviewA": "A table is a structured collection of records that share the same columns. A row is one record, such as order 101, and a column is one named property, such as amount, with an agreed type. The grain says what one row represents, so everyone knows whether order 101 should appear once or once per item. Getting the grain wrong leads to double counting and results that look plausible but are wrong.",
+   "interviewQ": "In an interview, how would you explain a table, a row, and a column, and why does the grain of a table matter?",
+   "interviewQuestions": [
+    {
+     "answer": "A table is a structured collection of records that share the same columns. A row is one record, such as order 101, and a column is one named property, such as amount, with an agreed type. The grain says what one row represents, so everyone knows whether order 101 should appear once or once per item. Getting the grain wrong leads to double counting and results that look plausible but are wrong.",
+     "followUp": "How would you check the grain of an unfamiliar orders table?",
+     "question": "In an interview, how would you explain a table, a row, and a column, and why does the grain of a table matter?"
+    },
+    {
+     "answer": "A row is one complete record, such as order 103 with amount 45 and status completed. A column is one named property across all rows, such as the status column. A cell is where one row and one column meet, such as the status cell for order 102, which holds pending.",
+     "followUp": "How would you point to each one in the orders table?",
+     "question": "What is the difference between a row, a column, and a cell?"
+    },
+    {
+     "answer": "NULL means the amount is missing, so it should not silently become zero. In SQL, SUM and AVG ignore NULL values, giving a total of 1245 and an average of 622.5 across the two known amounts. Treating the missing amount as zero would lower the average to 415 and hide the fact that data is missing. A careful answer also reports how many amounts were missing.",
+     "followUp": "How would you report how many amounts were missing?",
+     "question": "Order 102 has a NULL amount, while orders 101 and 103 have amounts of 1200 and 45. How should that affect a total or an average?"
+    },
+    {
+     "answer": "Both use rows and columns, so the visual idea is similar. A database table usually has a stricter schema, with named columns and agreed types for values such as amount and status. A spreadsheet is more flexible for notes, formatting, and one-off calculations, but that freedom can make meaning less consistent. For shared production data, the stricter shape is usually safer.",
+     "followUp": "When would a spreadsheet still be the right tool?",
+     "question": "How is a database table different from a spreadsheet grid?"
+    },
+    {
+     "answer": "The grain and the meaning of each column should stay the same, even as far more rows are added. What needs more care is how queries find rows, how duplicates are checked, and how schema changes are made without breaking existing work. Row order still cannot be assumed unless a query asks for sorting. At that scale, small design choices affect cost, speed, and trust.",
+     "followUp": "How would you check for duplicate order rows at that scale?",
+     "question": "A table grows from three orders to one hundred million rows. What stays the same, and what needs more care?"
+    },
+    {
+     "answer": "Name the columns you want, then filter on both status and amount. ```sql\nSELECT order_id, amount\nFROM orders\nWHERE status = 'completed'\n  AND amount > 100;\n``` This returns order 101 with amount 1200, but not order 103 because 45 is not above 100. Order 102 is also excluded because it is pending and its amount is NULL.",
+     "followUp": "How would you sort the result by amount from largest to smallest?",
+     "question": "Write a query to return the order_id and amount for completed orders with an amount above 100."
+    }
+   ],
    "notice": [
-    "Order 101 is one row; amount is one column.",
-    "Reading down the amount column answers a different question than reading across order 101.",
-    "Order 102's empty cell sits in the amount column — the shape holds even when a value is missing."
+    "Notice order 101 is one row.",
+    "Notice amount is one column.",
+    "Notice order 102 has NULL amount.",
+    "Notice status changes across rows."
    ],
-   "picture": "Think of a notebook page ruled into a grid. Each line is one order. Each vertical column answers one question: which order, how much, what status. Read across for one order's story; read down for one fact across all orders.",
+   "picture": "Picture a class register on paper. Each line is one pupil, and each headed column records the same fact, such as attendance, for every pupil.",
+   "practiceQuestions": [
+    {
+     "hint": "Think about what runs across and what runs down.",
+     "modelAnswer": "The row for order 101 is one complete record, holding amount 1200 and status completed. The amount column is one property across all orders, holding 1200 for order 101, NULL for order 102, and 45 for order 103.",
+     "question": "In your own words, explain the difference between a row and a column using order 101 and the amount column."
+    },
+    {
+     "hint": "Check each row against both conditions.",
+     "modelAnswer": "Only order 101 is returned, because it is completed and its amount of 1200 is above 100. Order 103 is completed but its amount is 45, and order 102 is pending with a NULL amount.",
+     "question": "Predict the result of selecting orders where status is completed and amount is above 100, using orders 101, 102, and 103."
+    },
+    {
+     "hint": "Name the two columns after SELECT and name the table after FROM.",
+     "modelAnswer": "```sql\nSELECT order_id, status\nFROM orders;\n``` This returns order 101 as completed, order 102 as pending, and order 103 as completed, though the row order is not guaranteed without ORDER BY.",
+     "question": "Write a SQL query that returns order_id and status for every row in the orders table."
+    },
+    {
+     "hint": "NULL needs a special comparison in SQL.",
+     "modelAnswer": "The bug is using = NULL, because comparisons with NULL do not return true in the usual way. Use WHERE amount IS NULL instead, which returns order 102.",
+     "question": "Spot the bug in this query, which should find orders with a missing amount: SELECT order_id FROM orders WHERE amount = NULL;"
+    },
+    {
+     "hint": "Name the grain before naming anything else.",
+     "modelAnswer": "One row should represent one click, because each click has its own time, page, and customer id. That grain lets you count clicks correctly and group them later by page or by customer without double counting.",
+     "question": "A clicks table records website clicks, with columns for click time, page, and customer id. What should one row represent, and why?"
+    },
+    {
+     "hint": "One count includes every row, and the other ignores missing amounts.",
+     "modelAnswer": "COUNT(*) returns 3 because there are three rows. COUNT(amount) returns 2 because order 102 has a NULL amount, and COUNT of a column ignores NULL values.",
+     "question": "Predict the values of COUNT(*) and COUNT(amount) for the orders table with orders 101, 102, and 103."
+    }
+   ],
    "teachBack": [
-    "Point at order 101: which part is the row, which part is a column?",
-    "Why does a shared shape make a table queryable?",
-    "What is a column type, and what breaks when it is violated?"
+    "Can you point to one row, one column, and one cell in the orders table?",
+    "Why is the NULL amount for order 102 not the same as zero?",
+    "What does the grain of the orders table mean, and why does it matter?"
    ],
-   "videoVisual": "A dark-glass table assembles cell by cell. One row glows and slides out — order 101's story — then returns. The amount column glows top to bottom, with order 102's empty cell pulsing amber."
+   "videoVisual": "On a black background, a dark glass grid fades in with three glowing rows for orders 101, 102, and 103. The row for order 101 lights up across its full width as the voice names it as one record, then the amount column glows downwards through 1200, NULL, and 45. The NULL cell pulses softly in amber while the other cells stay calm, showing that missing is not zero, before the whole table settles into a clean, still grid."
   },
   "pyspark-2": {
    "code": "from pyspark.sql import SparkSession\nfrom pyspark.sql.functions import col\n\nspark = SparkSession.builder.appName(\"driver-executors\").getOrCreate()\norders = spark.read.csv(\"orders.csv\", header=True)\n\ncompleted = orders.filter(col(\"status\") == \"completed\")  # plan only\n\nprint(completed.count())  # action: executors now do the work",
