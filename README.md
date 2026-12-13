@@ -9,8 +9,9 @@ engineering, then games.
 lists are excluded entirely — no data from them is published here.
 
 - **Navbar:** Data Engineering (home) on the left; **Roadmap**,
-  **Subjects** and **Coding Practice** on the right, plus a light/dark
-  theme toggle.
+  **Subjects**, **Coding Practice**, **Software** and **Contact** on
+  the right, plus a light/dark theme toggle. On mobile the links wrap
+  onto their own row so all five stay reachable.
 - **Home:** a simple overview of three areas — **Learning** (current
   block SQL + Python, next lesson, progress), **YouTube** (next video,
   link to the Channel and Study Reminders mirrors) and **Software
@@ -41,17 +42,22 @@ lists are excluded entirely — no data from them is published here.
   and one playlist card per subject. ETL in Python is marked Video
   created on 12 Dec 2026 with no schedule slot; other episodes are
   Planned or Lesson ready. Personal progress is not published.
-- **Software / Waitlist** (`#software`, from the home overview or
-  footer): Data Quality Alerts pitch (stale tables, null spikes, schema
-  changes), planned founding/standard pricing, and one clear action —
-  join the waitlist for launch updates by email.
-- **Contact** (`#contact`, footer): one clear action to send a message,
-  plus the GitHub profile link. No personal email or phone is published.
+- **Software / Waitlist** (`#software`, in the navbar, home overview
+  and footer): software list on the left (Data Quality Alerts selected;
+  "More software coming" placeholder), selected software on the right —
+  pitch (stale tables, null spikes, schema changes), status
+  validating/in development, planned €29/month founding and €49/month
+  standard pricing, and the waitlist form embedded on the page
+  (Google Forms iframe, with an open-in-new-tab fallback link).
+- **Contact** (`#contact`, in the navbar and footer): short intro, the
+  contact form embedded on the page (with fallback link), plus the
+  GitHub profile link. No personal email or phone is published.
 - Waitlist and contact submissions go through **Google Forms** with email
   notifications to the owner. The form URLs live in two one-line config
   constants at the top of `app.js` (`WAITLIST_FORM_URL`,
-  `CONTACT_FORM_URL`), both wired to live forms. Nothing is stored in
-  the browser as if it had been submitted.
+  `CONTACT_FORM_URL`), both wired to live forms and embedded with
+  `?embedded=true`. Nothing is stored in the browser as if it had been
+  submitted.
 - **Study Reminders** (`#reminders`, from the home overview or footer):
   a sanitized mirror of study learn/create reminders only (list, title,
   due time, completed), with next reminder, counts per list, filters and

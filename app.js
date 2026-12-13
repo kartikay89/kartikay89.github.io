@@ -351,7 +351,7 @@ function renderHome() {
       <p class="small muted">Build once, help small teams catch bad data early.</p>
       <div class="overview-actions">
         <span class="pill good">Status: validating</span>
-        <button class="link-btn" data-goto="software">Join the waitlist →</button>
+        <button class="btn primary" data-goto="software">Join the waitlist</button>
       </div>
     </article>
   </div>
@@ -939,38 +939,66 @@ function renderReminders() {
 
 
 /* ---------- Software waitlist + Contact (Google Forms backed) ---------- */
-function formAction(url, label, fallbackView) {
-  if (url) return `<a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener">${label}</a>`;
-  return `<button class="btn primary" data-goto="${fallbackView}">${label}</button>
-    <p class="muted small opening-note">Opening soon — check back shortly.</p>`;
+/* Forms are embedded on the page; submissions email the owner via Google
+   Forms notifications. The fallback link opens the same form in a new tab. */
+function formEmbed(url, title, height) {
+  if (!url) return `<p class="muted small opening-note">Opening soon — check back shortly.</p>`;
+  return `<iframe class="form-frame" src="${esc(url)}?embedded=true" title="${esc(title)}"
+      width="100%" height="${height}" loading="lazy" frameborder="0" marginheight="0" marginwidth="0">Loading…</iframe>
+    <p class="muted small form-fallback">Form not loading?
+      <a href="${esc(url)}" target="_blank" rel="noopener">Open the form in a new tab</a></p>`;
 }
 function renderSoftware() {
   $("#view-software").innerHTML = `
   <div class="page-head compact">
     <p class="eyebrow">Software · Waitlist</p>
-    <h1>Data Quality Alerts</h1>
-    <p class="lede">Lightweight data quality alerts for small data teams — know when your data breaks, before your dashboards do.</p>
+    <h1>Software</h1>
+    <p class="lede">Software I'm building for data teams. Join the waitlist to buy it when it opens — launch updates by email, no spam.</p>
   </div>
-  <div class="watch-grid">
-    <article class="card watch-card"><h2>Stale tables</h2>
-      <p class="muted">A pipeline quietly stops landing data. You hear about it first, not your stakeholders.</p></article>
-    <article class="card watch-card"><h2>Null spikes</h2>
-      <p class="muted">A column suddenly fills with missing values. Catch the spike the day it starts.</p></article>
-    <article class="card watch-card"><h2>Schema changes</h2>
-      <p class="muted">A column is renamed or dropped upstream. See exactly what changed, and when.</p></article>
-  </div>
-  <article class="card waitlist-card">
-    <p class="eyebrow">Join the waitlist</p>
-    <h2>Be first in when it opens</h2>
-    <p class="muted">Status: in development / validating. Get launch updates by email — no spam, just the launch and founding access.</p>
-    <div class="price-row">
-      <div class="price"><strong>€29<span>/month</span></strong><span>Founding price, planned for waitlist members</span></div>
-      <div class="price"><strong>€49<span>/month</span></strong><span>Standard price, planned</span></div>
+  <div class="software-layout">
+    <aside class="software-pane" aria-label="Software list">
+      <p class="eyebrow roadmap-subjects-title">Software</p>
+      <div class="software-list">
+        <button type="button" class="software-item selected" aria-current="true">
+          <span class="swatch" style="background:var(--accent)" aria-hidden="true"></span>
+          <span class="grow"><span class="name">Data Quality Alerts</span>
+          <span class="meta">Validating · waitlist open</span></span>
+        </button>
+        <p class="software-item muted-item" aria-disabled="true">
+          <span class="swatch swatch-muted" aria-hidden="true"></span>
+          <span class="grow"><span class="name">More software coming</span>
+          <span class="meta">Next tools will appear here</span></span>
+        </p>
+      </div>
+    </aside>
+    <div class="software-main">
+      <article class="card software-card">
+        <p class="eyebrow">Data Quality Alerts</p>
+        <h2>Know when your data breaks</h2>
+        <p class="muted">Lightweight data quality alerts for small data teams — stale tables,
+          null spikes and schema changes, caught early, before your dashboards (or your
+          stakeholders) notice. Status: validating / in development.</p>
+        <div class="watch-grid">
+          <div class="watch-mini"><strong>Stale tables</strong>
+            <span>A pipeline quietly stops landing data. You hear about it first.</span></div>
+          <div class="watch-mini"><strong>Null spikes</strong>
+            <span>A column suddenly fills with missing values. Catch it the day it starts.</span></div>
+          <div class="watch-mini"><strong>Schema changes</strong>
+            <span>A column is renamed or dropped upstream. See exactly what changed.</span></div>
+        </div>
+        <div class="price-row">
+          <div class="price"><strong>€29<span>/month</span></strong><span>Founding price, planned for waitlist members</span></div>
+          <div class="price"><strong>€49<span>/month</span></strong><span>Standard price, planned</span></div>
+        </div>
+      </article>
+      <article class="card form-card">
+        <p class="eyebrow">Join the waitlist</p>
+        <h2>Be first in when it opens</h2>
+        <p class="muted">One short form, right here. Your request comes straight to my inbox.</p>
+        ${formEmbed(WAITLIST_FORM_URL, "Data Quality Alerts waitlist form", 1000)}
+      </article>
     </div>
-    <div class="overview-actions">
-      ${formAction(WAITLIST_FORM_URL, "Join the waitlist", "contact")}
-    </div>
-  </article>`;
+  </div>`;
   bindCommon($("#view-software"));
 }
 function renderContact() {
@@ -978,14 +1006,13 @@ function renderContact() {
   <div class="page-head compact">
     <p class="eyebrow">Contact</p>
     <h1>Contact</h1>
-    <p class="lede">Questions about data engineering, the channel, or Data Quality Alerts? Send a message — I'll reply by email.</p>
+    <p class="lede">Questions about data engineering, the channel, learning, or software?
+      Send a message below — I'll reply by email.</p>
   </div>
-  <article class="card waitlist-card">
+  <article class="card form-card contact-card">
     <h2>Send a message</h2>
     <p class="muted">One short form, straight to my inbox. I'll reply by email.</p>
-    <div class="overview-actions">
-      ${formAction(CONTACT_FORM_URL, "Send a message", "software")}
-    </div>
+    ${formEmbed(CONTACT_FORM_URL, "Contact form", 800)}
     <p class="muted small contact-alt">Also on GitHub:
       <a href="https://github.com/kartikay89" rel="noopener">github.com/kartikay89</a></p>
   </article>`;
